@@ -178,6 +178,7 @@ body.is-wide .chapters{opacity:0;pointer-events:none}
 .masc{flex:1;max-width:220px;display:flex;flex-direction:column;align-items:center;gap:10px;
   opacity:0;transform:translateY(60px) scale(.9);transition:opacity .6s ease,transform .8s cubic-bezier(.34,1.56,.64,1)}
 .layer.on .masc{opacity:1;transform:none}
+.masc{will-change:transform,opacity}
 .masc img{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 18px rgba(0,20,100,.18))}
 .masc:nth-child(2),.masc:nth-child(4){margin-bottom:28px}
 .masc:nth-child(3){margin-bottom:48px}
@@ -185,6 +186,10 @@ body.is-wide .chapters{opacity:0;pointer-events:none}
 .month.soon{color:#8A90A0;border-style:dashed}
 .mascots.focus .masc{opacity:.28;transform:scale(.88);transition:opacity .5s ease,transform .6s cubic-bezier(.3,0,.2,1)}
 .mascots.focus .masc.on{opacity:1;transform:scale(1.32) translateY(-14px);z-index:2}
+#L-shields{justify-content:center}
+.shields{gap:clamp(10px,2vw,36px)}
+.shields .masc{max-width:250px;margin-bottom:0!important}
+.shields.focus .masc.on{transform:scale(1.28) translateY(-18px)}
 .mcap{text-align:center;min-height:3.2em;margin-top:clamp(20px,4vh,48px);opacity:0;transition:opacity .4s}
 .mcap.on{opacity:1}
 .mcap b{display:block;font-family:var(--serif);font-size:clamp(28px,2.6vw,46px);line-height:1.1}
@@ -341,6 +346,12 @@ body.is-wide .chapters{opacity:0;pointer-events:none}
     <p class="small" data-fill="adultsStaff"></p>
   </section>
 
+  <section class="step" data-vis="layer:shields" data-sub="4">
+    <h2>Our four houses</h2>
+    <p>Every pupil from Year 2 to Year 13 belongs to one of four houses, and each house has its own shield.</p>
+    <p class="small">Press forward to bring each house to the front.</p>
+  </section>
+
   <section class="step" data-vis="layer:mascots" data-sub="5">
     <h2>A character for every school value</h2>
     <p>Each time there is a new Value of the Month, its character is introduced to the pupils.</p>
@@ -381,6 +392,7 @@ body.is-wide .chapters{opacity:0;pointer-events:none}
     <div class="bigwrap"><div class="bignum" id="bigA"></div><div class="bignum" id="bigB"></div></div>
   </div>
   <div class="layer" id="L-adults"><div class="chart" id="adultsOne"></div></div>
+  <div class="layer" id="L-shields"><div class="mascots shields" id="shields"></div><div class="mcap" id="scap"></div></div>
   <div class="layer" id="L-mascots"><div class="mascots" id="mascots"></div><div class="mcap" id="mcap"></div></div>
   <div class="layer" id="L-values"><div class="chart" id="valuesChart"></div></div>
   <div class="layer" id="L-staff"><div class="chart" id="staffChart"></div></div>
@@ -429,6 +441,13 @@ const MASCOTS = [
   { value:"Global Citizenship", file:"global-citizenship.png", colour:"#D9A100", month:"November" },
   { value:"Curiosity",          file:"curiosity.png",          colour:"#F08A00", month:"January" },
   { value:"Resilience",         file:"resilience.png",         colour:"#3E8E2B", month:"February" }
+];
+/* House shields, in the order they are shown */
+const SHIELDS = [
+  { house:"Bears",   file:"bears.png" },
+  { house:"Chamois", file:"chamois.png" },
+  { house:"Eagles",  file:"eagles.png" },
+  { house:"Wolves",  file:"wolves.png" }
 ];
 /* Headline features from the app's history */
 const FEATURES = [
@@ -551,7 +570,7 @@ document.getElementById("L-app").innerHTML = liveHTML(LINKS.app);
 document.getElementById("L-science").innerHTML = liveHTML(LINKS.science);
 document.getElementById("L-snap").innerHTML = videoHTML(VIDEOS.snap);
 document.getElementById("guidePages").innerHTML =
-  Array.from({length:12},(_,i)=>`<img loading="lazy" src="assets/guide/page-${String(i+1).padStart(2,"0")}.jpg" alt="Guide page ${i+1}">`).join("");
+  Array.from({length:12},(_,i)=>`<img decoding="async" src="assets/guide/page-${String(i+1).padStart(2,"0")}.jpg" alt="Guide page ${i+1}">`).join("");
 
 /* play = false loads the video and holds it on its first frame */
 function startVideo(v, play=true){
@@ -568,7 +587,22 @@ function startVideo(v, play=true){
   if(play){ if(box) box.classList.remove("held"); v.play().catch(()=>{}); }
   else { v.preload = "auto"; v.load(); v.pause(); if(box) box.classList.add("held"); }
 }
-function loadFrames(layer){ layer.querySelectorAll("iframe[data-src]").forEach(f=>{ if(!f.src) f.src = f.dataset.src; }); }
+/* Live websites. On GitHub the hubs share an address with this page, so the browser runs
+   them on the same engine as the animations here. Each one is only opened when needed
+   and is closed again as soon as you move on, so it can never slow the animations down. */
+function loadFrames(layer){ layer.querySelectorAll("iframe[data-src]").forEach(f=>{ if(!f.getAttribute("src")) f.src = f.dataset.src; }); }
+function unloadFrames(layer){
+  layer.querySelectorAll("iframe[data-src]").forEach(f=>{
+    if(!f.getAttribute("src")) return;
+    const fresh = f.cloneNode(false); fresh.removeAttribute("src"); f.replaceWith(fresh);
+    /* reset the frame's toggle and address bar to its first page */
+    const br = fresh.closest(".browser"); if(!br) return;
+    br.querySelectorAll("[data-page]").forEach((b,k)=>b.setAttribute("aria-pressed", k===0));
+    const first = br.querySelector("[data-page]"), sw = br.querySelector("[data-swap]");
+    if(first && sw){ sw.dataset.live = first.dataset.page; sw.dataset.swap = first.dataset.shot; }
+    const u = br.querySelector(".url"); if(u) u.value = fresh.dataset.src.replace("https://","");
+  });
+}
 function loadInFrame(browser, url, shot){
   const sw = browser.querySelector("[data-swap]");
   sw.dataset.live = url; if(shot) sw.dataset.swap = shot;
@@ -645,6 +679,25 @@ function loadInFrame(browser, url, shot){
       <span class="month${m.month?"":" soon"}" style="${m.month?`color:${m.colour}`:""}">${m.month || "Coming up"}</span>
     </div>`).join("");
 })();
+(function buildShields(){
+  document.getElementById("shields").innerHTML = SHIELDS.map((m,i)=>{
+    const n = pupils.filter(p=>H[p.h]===m.house).length;
+    return `<div class="masc" style="transition-delay:${(0.15+i*0.2).toFixed(2)}s">
+      <img src="assets/houses/${m.file}" alt="${m.house} shield" onerror="this.style.visibility='hidden'">
+      <span class="month" style="color:${HOUSE_COLOURS[m.house]}">${n} pupils</span>
+    </div>`;
+  }).join("");
+})();
+function setShieldFocus(k){
+  const row = document.getElementById("shields"), cap = document.getElementById("scap");
+  row.classList.toggle("focus", k>=0);
+  [...row.children].forEach((el,i)=>{ el.classList.toggle("on", i===k); el.style.transitionDelay = k>=0 ? "0s" : ""; });
+  if(k>=0){
+    const m = SHIELDS[k];
+    cap.innerHTML = `<b style="color:${HOUSE_COLOURS[m.house]}">${m.house}</b><span>${num(DATA.houseTotals[m.house])} points so far this year</span>`;
+    cap.classList.add("on");
+  } else cap.classList.remove("on");
+}
 let mascotFocus = -1;
 function setMascotFocus(k){
   mascotFocus = k;
@@ -1055,7 +1108,7 @@ function activate(i){
   const isWide = !!layerId && document.getElementById(layerId).parentElement===wideEl;
   document.body.classList.toggle("is-wide", isWide);
   stageEl.classList.toggle("covered", !!layerId && !isWide);
-  stageEl.classList.toggle("clear", layerId==="L-mascots");
+  stageEl.classList.toggle("clear", layerId==="L-mascots" || layerId==="L-shields");
   layers.forEach(L=>{
     const on = L.id===layerId;
     L.classList.toggle("on", on);
@@ -1064,10 +1117,15 @@ function activate(i){
       else if(v.pause) v.pause();
     });
   });
-  if(layerId) loadFrames(document.getElementById(layerId));
+  const myStep = i;
+  /* close live sites on the layers just left, straight away */
+  layers.forEach(L=>{ if(L.id!==layerId && L.hasAttribute("data-live")) unloadFrames(L); });
+  /* open this step's live site after the slide-in has finished */
+  if(layerId){ const L = document.getElementById(layerId); setTimeout(()=>{ if(cur===myStep) loadFrames(L); }, L.hasAttribute("data-live") ? 650 : 0); }
   /* get the next live site ready in the background */
   const nxt = steps[i+1] && steps[i+1].dataset.vis.split(":");
-  if(nxt && nxt[0]==="layer"){ const L = document.getElementById("L-"+nxt[1]); if(L) loadFrames(L); }
+  /* get the next live site ready, but only once this step has settled */
+  if(nxt && nxt[0]==="layer"){ const L = document.getElementById("L-"+nxt[1]); if(L && L.hasAttribute("data-live")) setTimeout(()=>{ if(cur===myStep) loadFrames(L); }, 1600); }
   const row = document.getElementById("hotwRow"); if(row) row.classList.toggle("all", name==="hotw-all");
   const ch = chapterOf(i);
   chapterBtns.forEach(b=>b.setAttribute("aria-current", b.dataset.jump===ch));
@@ -1089,10 +1147,11 @@ function subStep(dir){
   if(next < -1 || next >= n) return false;
   subIdx = next;
   if(s.dataset.vis==="layer:mascots") setMascotFocus(subIdx);
+  if(s.dataset.vis==="layer:shields") setShieldFocus(subIdx);
   return true;
 }
 function goTo(i){
-  heldVideo = null; subIdx = -1; setMascotFocus(-1);
+  heldVideo = null; subIdx = -1; setMascotFocus(-1); setShieldFocus(-1);
   const n = steps.length; i = (i+n)%n;
   activate(i);
   programmatic = performance.now();
@@ -1167,6 +1226,17 @@ if(location.search.includes("keys")){
   keyDebug.style.cssText="position:fixed;left:12px;bottom:12px;z-index:99;background:#1D2233;color:#fff;font:14px system-ui;padding:8px 12px;border-radius:8px";
   keyDebug.textContent="Press a button on your clicker"; document.body.appendChild(keyDebug);
 }
+
+/* decode every picture in advance, a few at a time while the page is idle */
+addEventListener("load", ()=>{
+  const imgs = [...document.querySelectorAll("img")];
+  const extra = ["ai-literacy.jpg","maths-hub.jpg","science-hub.jpg","house-points-live.jpg","house-points-competition.jpg"]
+    .map(f=>{ const im = new Image(); im.src = "assets/"+f; return im; });
+  const all = imgs.concat(extra);
+  let k = 0;
+  const next = ()=>{ if(k>=all.length) return; const im = all[k++]; (im.decode ? im.decode() : Promise.resolve()).catch(()=>{}).finally(()=>setTimeout(next, 30)); };
+  next();
+});
 
 /* start */
 resize();
