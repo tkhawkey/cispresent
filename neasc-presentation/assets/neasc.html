@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI and the House System · CIS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#002199; --navy-pale:#E8EBF8; --lav:#DACCF5;
+  --ink:#1D2233; --muted:#5A6175; --rule:#DDE1EC; --paper:#FFFFFF; --mist:#F5F6FA;
+  --bears:#66BB6A; --chamois:#D4AC34; --eagles:#EF5350; --wolves:#42A5F5;
+  --l0:#002199; --l1:#7E77DD; --l2:#D8592F; --l3:#378ADD;
+  --serif:"Sitka Heading","Sitka Text","Source Serif 4",Georgia,serif;
+  --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --storyW:36vw;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--l3);outline-offset:3px}
+
+/* ---------- Layout: story on the left, fixed stage on the right ---------- */
+.wrap{display:grid;grid-template-columns:var(--storyW) 1fr}
+.story{padding:0 clamp(24px,3vw,56px);position:relative;z-index:2}
+.stage{position:sticky;top:0;height:100vh;overflow:hidden;background:var(--mist)}
+
+/* chapter menu */
+.chapters{position:fixed;top:0;left:0;width:var(--storyW);z-index:5;display:flex;gap:6px;flex-wrap:wrap;
+  padding:calc(14px + env(safe-area-inset-top,0px)) clamp(24px,3vw,56px) 14px;background:linear-gradient(#fff 70%,rgba(255,255,255,0))}
+.chapters button{border:1px solid var(--rule);background:#fff;border-radius:999px;padding:5px 13px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:background .3s,color .3s,border-color .3s}
+.chapters button[aria-current="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* steps */
+.step{min-height:78vh;display:flex;flex-direction:column;justify-content:center;opacity:.18;transition:opacity .5s ease;padding:8vh 0}
+.step:first-of-type{min-height:100vh}
+.step:last-of-type{min-height:100vh}
+.step.on{opacity:1}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);margin:0 0 .9em;opacity:.75}
+h1{font-family:var(--serif);font-weight:700;color:var(--navy);font-size:clamp(44px,4.6vw,84px);line-height:1;margin:0 0 .35em}
+h2{font-family:var(--serif);font-weight:700;color:var(--navy);font-size:clamp(28px,2.7vw,48px);line-height:1.08;margin:0 0 .5em;text-wrap:balance}
+.step p{font-size:clamp(17px,1.3vw,22px);line-height:1.55;margin:0 0 .8em;max-width:30em}
+.step p.small{font-size:clamp(14px,1vw,17px);color:var(--muted)}
+.hint{font-size:14px;color:var(--muted);margin-top:2em}
+
+/* ---------- Stage layers ---------- */
+#dots{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .5s ease}
+.stage.covered #dots{opacity:.04}
+.stage.clear #dots{opacity:0}
+.layer{position:absolute;inset:0;padding:clamp(28px,4vw,72px);display:flex;flex-direction:column;justify-content:center;
+  opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s linear .5s}
+.layer.on{opacity:1;visibility:visible;transition:opacity .5s ease .1s,visibility 0s}
+.counter{position:absolute;left:clamp(28px,4vw,72px);top:clamp(24px,4vh,48px);opacity:0;transition:opacity .4s;pointer-events:none}
+.counter.on{opacity:1}
+.counter .n{font-family:var(--serif);font-weight:700;color:var(--navy);font-size:clamp(40px,4vw,72px);line-height:1}
+.counter .d{font-size:clamp(14px,1.1vw,18px);color:var(--muted);margin-top:6px}
+
+/* media */
+.media{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 24px 60px -30px rgba(0,20,100,.45)}
+.media video,.media img{display:block;width:100%;height:100%;object-fit:cover}
+.missing{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;width:100%;height:100%;
+  padding:16px;border:2px dashed #C3C9DA;border-radius:16px;color:var(--muted);font-size:15px;background:#fff}
+.missing b{color:var(--ink);word-break:break-all}
+
+/* live website frame */
+.browser{display:flex;flex-direction:column;width:100%;height:100%;border-radius:16px;overflow:hidden;background:#fff;border:1px solid var(--rule);box-shadow:0 24px 60px -30px rgba(0,20,100,.45)}
+.bar{display:flex;align-items:center;gap:12px;padding:9px 14px;background:var(--mist);border-bottom:1px solid var(--rule)}
+.dots3{display:flex;gap:6px}.dots3 i{width:11px;height:11px;border-radius:50%;background:#CDD2E0}
+.url{flex:1;min-width:0;font-size:14px;color:var(--muted);background:#fff;border:1px solid var(--rule);border-radius:999px;padding:4px 14px}
+.url:focus{color:var(--ink);outline:2px solid var(--l3);outline-offset:0}
+.swap{border:0;background:none;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline;white-space:nowrap}
+.pagetabs{display:flex;gap:4px;background:#fff;border:1px solid var(--rule);border-radius:999px;padding:3px}
+.pagetabs button{border:0;background:none;border-radius:999px;padding:4px 14px;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
+.pagetabs button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.viewport{flex:1;min-height:0;position:relative}
+.viewport iframe,.viewport img,.viewport .missing{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;object-position:top}
+
+/* role tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.4vw,22px)}
+.tile{background:#fff;border-radius:16px;padding:clamp(20px,2vw,34px);border-top:6px solid var(--navy);box-shadow:0 18px 40px -30px rgba(0,20,100,.5);
+  opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+.layer.on .tile{opacity:1;transform:none}
+.layer.on .tile:nth-child(2){transition-delay:.12s}.layer.on .tile:nth-child(3){transition-delay:.24s}.layer.on .tile:nth-child(4){transition-delay:.36s}
+.tile strong{display:block;font-family:var(--serif);font-size:clamp(22px,2vw,34px);color:var(--navy);margin-bottom:6px}
+.tile span{font-size:clamp(15px,1.15vw,19px);line-height:1.45;color:#3B4152}
+
+/* levels */
+.levels{display:flex;flex-direction:column;gap:12px}
+.lvl{display:grid;grid-template-columns:clamp(64px,6vw,96px) 1fr;border-radius:14px;overflow:hidden;background:#fff;
+  opacity:0;transform:translateX(20px);transition:opacity .5s,transform .5s}
+.layer.on .lvl{opacity:1;transform:none}
+.layer.on .lvl:nth-child(2){transition-delay:.1s}.layer.on .lvl:nth-child(3){transition-delay:.2s}.layer.on .lvl:nth-child(4){transition-delay:.3s}
+.lvl .n{display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--serif);font-weight:700;font-size:clamp(34px,3.4vw,56px)}
+.lvl .d{padding:clamp(12px,1.3vw,20px) clamp(16px,1.6vw,26px)}
+.lvl .d strong{display:block;font-size:clamp(18px,1.6vw,26px);margin-bottom:2px}
+.lvl .d span{font-size:clamp(14px,1.15vw,19px);line-height:1.4;color:#3B4152}
+
+/* guide */
+.guide{height:100%;overflow-y:auto;border-radius:16px;background:#fff;padding:20px;display:flex;flex-direction:column;align-items:center;gap:20px;box-shadow:0 24px 60px -30px rgba(0,20,100,.45)}
+.guide img{width:min(100%,560px);border-radius:6px;box-shadow:0 10px 30px -14px rgba(0,20,100,.4)}
+
+/* feature timeline */
+.timeline{position:relative;padding-left:34px;display:flex;flex-direction:column;gap:clamp(6px,1.1vh,14px)}
+.timeline::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:4px;border-radius:2px;background:var(--navy-pale)}
+.ev{position:relative;display:grid;grid-template-columns:clamp(84px,7vw,120px) 1fr;gap:14px;align-items:baseline;opacity:0;transform:translateX(16px);transition:opacity .45s,transform .45s}
+.ev::before{content:"";position:absolute;left:-31px;top:.3em;width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid var(--navy)}
+.layer.on .ev{opacity:1;transform:none}
+.ev .dt{font-weight:700;font-size:clamp(13px,1vw,16px);color:var(--navy)}
+.ev .tx{font-size:clamp(14px,1.15vw,19px);line-height:1.35}
+.ev.req::before{background:var(--chamois);border-color:var(--chamois)}
+
+/* house of the week */
+.hotw{display:flex;align-items:flex-end;gap:clamp(6px,.8vw,12px);flex-wrap:nowrap}
+.wk{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .6s ease,transform .6s ease}
+.wk .sq{width:100%;aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--serif);font-weight:700;font-size:clamp(20px,2.2vw,40px)}
+.wk .wd{font-size:clamp(11px,.85vw,14px);color:var(--muted);white-space:nowrap}
+.wk.later{opacity:0;transform:translateY(16px)}
+.hotw.all .wk.later{opacity:1;transform:none}
+.ht{width:2px;align-self:stretch;background:var(--muted);margin:0 4px;position:relative;opacity:0;transition:opacity .6s}
+.hotw.all .ht{opacity:.45}
+.ht span{position:absolute;top:-1.8em;left:50%;transform:translateX(-50%);font-size:13px;color:var(--muted);white-space:nowrap}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:28px;font-size:15px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.tally{font-family:var(--serif);font-size:clamp(22px,2vw,34px);color:var(--navy);margin-bottom:28px}
+
+/* charts */
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font-family:var(--sans)}
+.bar-rect{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);transition:transform .7s cubic-bezier(.3,0,.2,1)}
+.layer.on .bar-rect{transform:scaleY(1)}
+.caption{font-size:15px;color:var(--muted);margin-top:14px}
+
+/* wide panel for live websites */
+:root{--narrowW:24vw}
+.wide{position:fixed;top:0;bottom:0;left:var(--narrowW);right:0;z-index:4;background:var(--mist);
+  opacity:0;visibility:hidden;transform:translateX(2.5vw);transition:opacity .5s ease,transform .6s cubic-bezier(.3,0,.2,1),visibility 0s linear .6s}
+body.is-wide .wide{opacity:1;visibility:visible;transform:none;transition:opacity .5s ease,transform .6s cubic-bezier(.3,0,.2,1),visibility 0s}
+.wide .layer{padding:clamp(18px,2vw,36px)}
+.step.narrow > *{max-width:calc(var(--narrowW) - clamp(24px,3vw,56px) - 20px)}
+.step.narrow h2{font-size:clamp(24px,2vw,38px)}
+.step.narrow p{font-size:clamp(15px,1.1vw,19px)}
+.chapters{transition:opacity .4s}
+body.is-wide .chapters{opacity:0;pointer-events:none}
+.counter .n{opacity:0;transform:translateY(8px);transition:opacity .7s ease,transform .7s ease}
+.counter.done .n{opacity:1;transform:none}
+
+/* points total, then per week, day and hour */
+#L-count{justify-content:flex-start;padding-top:clamp(40px,8vh,90px)}
+.trail{display:flex;flex-direction:column;gap:10px;min-height:12em}
+.trail .row{display:flex;align-items:baseline;gap:14px;opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
+.trail .row.on{opacity:1;transform:none}
+.trail .row b{font-family:var(--serif);font-size:clamp(22px,2vw,34px);color:var(--navy);min-width:4.2em;text-align:right}
+.trail .row span{font-size:clamp(14px,1.1vw,18px);color:var(--muted)}
+.bigwrap{position:relative;flex:1}
+.bignum{position:absolute;left:0;right:0;top:12%;opacity:0;transform:translateY(40px);transition:opacity .6s ease,transform .7s cubic-bezier(.3,0,.2,1)}
+.bignum.in{opacity:1;transform:none}
+.bignum.out{opacity:0;transform:translateY(-40px)}
+.bignum .v{font-family:var(--serif);font-weight:700;color:var(--navy);font-size:clamp(90px,11vw,200px);line-height:1}
+.bignum .l{font-size:clamp(18px,1.6vw,28px);color:var(--ink);margin-top:.4em}
+
+.media.held{cursor:pointer}
+.media.held::after{content:"";position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;
+  background:rgba(0,33,153,.85) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l10 6-10 6z' fill='white'/%3E%3C/svg%3E") center/40px no-repeat;
+  box-shadow:0 10px 30px -10px rgba(0,20,100,.6);transition:opacity .3s}
+
+/* one child and the adults who have recognised them */
+.adl{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .7s ease}
+.layer.on .adl{stroke-dashoffset:0}
+.adn{opacity:0;transition:opacity .4s ease}
+.layer.on .adn{opacity:1}
+
+/* value characters */
+#L-mascots{justify-content:center}
+.mascots{display:flex;align-items:flex-end;justify-content:center;gap:clamp(4px,1vw,18px)}
+.masc{flex:1;max-width:220px;display:flex;flex-direction:column;align-items:center;gap:10px;
+  opacity:0;transform:translateY(60px) scale(.9);transition:opacity .6s ease,transform .8s cubic-bezier(.34,1.56,.64,1)}
+.layer.on .masc{opacity:1;transform:none}
+.masc img{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 18px rgba(0,20,100,.18))}
+.masc:nth-child(2),.masc:nth-child(4){margin-bottom:28px}
+.masc:nth-child(3){margin-bottom:48px}
+.month{font-size:clamp(12px,.95vw,15px);font-weight:700;border-radius:999px;padding:4px 12px;background:#fff;border:2px solid currentColor;white-space:nowrap}
+.month.soon{color:#8A90A0;border-style:dashed}
+.mascots.focus .masc{opacity:.28;transform:scale(.88);transition:opacity .5s ease,transform .6s cubic-bezier(.3,0,.2,1)}
+.mascots.focus .masc.on{opacity:1;transform:scale(1.32) translateY(-14px);z-index:2}
+.mcap{text-align:center;min-height:3.2em;margin-top:clamp(20px,4vh,48px);opacity:0;transition:opacity .4s}
+.mcap.on{opacity:1}
+.mcap b{display:block;font-family:var(--serif);font-size:clamp(28px,2.6vw,46px);line-height:1.1}
+.mcap span{font-size:clamp(15px,1.15vw,19px);color:var(--muted)}
+
+@media (max-width:900px){
+  :root{--storyW:100vw}
+  .wrap{grid-template-columns:1fr}
+  .stage{position:sticky;top:0;height:55vh;order:-1}
+  .chapters{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav class="chapters" aria-label="Sections">
+  <button data-jump="role">My role</button>
+  <button data-jump="learning">AI and learning</button>
+  <button data-jump="house">The House System</button>
+  <button data-jump="recognition">Recognition</button>
+</nav>
+
+<div class="wrap">
+<main class="story" id="story">
+
+  <section class="step" data-vis="dots:field">
+    <h1>AI and the House System</h1>
+    <p>Cambridge International School Bratislava<br>NEASC visit, 8 December 2026</p>
+    <p class="small">Every dot on the right is one of our <span data-fill="pupils"></span> pupils, from Year 2 to Year 13.</p>
+    <p class="hint">Press → or Page Down to step through.</p>
+  </section>
+
+  <section class="step" data-chapter="role" data-vis="layer:role">
+    <p class="kicker">My role</p>
+    <h2>AI and Innovation Coordinator</h2>
+    <p>This is a new role this year, and I still teach my Year 5 class.</p>
+    <p>It covers how the school uses AI, how staff learn to use it, how students learn about it, and building tools when they are needed.</p>
+  </section>
+
+  <section class="step" data-chapter="learning" data-vis="dots:literacy">
+    <p class="kicker">AI and learning</p>
+    <h2>Pupils start learning about AI in Year 4.</h2>
+    <p>There are fourteen lessons across Years 4 to 8, mapped to Cambridge Digital Literacy.</p>
+    <p>Pupils learn how AI works, when not to trust it and how to use it honestly, before they use it in their own work.</p>
+  </section>
+
+  <section class="step narrow" data-vis="layer:literacy">
+    <h2>Every lesson comes fully planned and resourced.</h2>
+    <p>The lessons cover five themes: prompting and tools, critical evaluation, AI and the world, safety and wellbeing, and integrity and learning.</p>
+  </section>
+
+  <section class="step" data-vis="dots:levels">
+    <h2>From Year 9, students use AI in their own work.</h2>
+    <p>For each task, the teacher decides how much AI students are allowed to use.</p>
+  </section>
+
+  <section class="step" data-vis="layer:levels">
+    <h2>There are four levels, from no AI at all to wider use.</h2>
+    <p>If a task has no level, it is Level 1. Cambridge-assessed work never goes above Level 1.</p>
+    <p>Students currently use Copilot only.</p>
+  </section>
+
+  <section class="step" data-vis="layer:guide">
+    <h2>Students also have the Thinking Partner Guide.</h2>
+    <p>It gives them prompts to use, sorted by how they are stuck.</p>
+    <p>Every prompt asks AI to question them, test them or point out weaknesses. None of them ask AI to write the work.</p>
+  </section>
+
+  <section class="step" data-vis="dots:y5">
+    <h2>I try out new learning tools with my Year 5 class first.</h2>
+    <p>Each one is built with AI and tested in class before anything goes further.</p>
+    <p>Year 5 now has a science hub and a maths hub, and an English hub is on the way.</p>
+  </section>
+
+  <section class="step narrow" data-vis="layer:science">
+    <h2>The Year 5 science hub</h2>
+    <p>Interactive explorers for each science unit, so pupils can test ideas for themselves.</p>
+  </section>
+
+  <section class="step narrow" data-vis="layer:maths">
+    <h2>The Year 5 maths hub</h2>
+    <p>Weekly practice that matches what is taught in class.</p>
+    <p>It is available in English and Slovak, and Russian and Ukrainian versions are being checked by native speakers.</p>
+    <p class="small">There are no logins, and no data is collected about children.</p>
+  </section>
+
+  <section class="step" data-vis="layer:snap">
+    <h2>Snap to Screen</h2>
+    <p>A teacher takes a photo of a pupil's work and it appears on the board straight away, so the class can look at it and annotate it together.</p>
+    <p>Pupils see their own work used as the example.</p>
+  </section>
+
+  <section class="step" data-chapter="house" data-vis="dots:houses">
+    <p class="kicker">The House System</p>
+    <h2><span data-fill="pupils"></span> pupils in four houses</h2>
+    <p>Every pupil from Year 2 to Year 13 belongs to a house.</p>
+    <p>Staff award points through an app I built with AI. The first version went online in May 2026.</p>
+  </section>
+
+  <section class="step narrow" data-vis="layer:app">
+    <h2>The house points app</h2>
+    <p>Staff sign in with their school Microsoft account. They can award points to one pupil, a whole class or a group.</p>
+    <p>Points can be linked to a school value, and the Stats Hub works out House of the Week.</p>
+  </section>
+
+  <section class="step" data-chapter="recognition" data-vis="layer:count:0">
+    <p class="kicker">Recognition and belonging</p>
+    <h2 data-fill="countTotal"></h2>
+    <p>That includes value awards, house points and special awards, across primary and secondary.</p>
+  </section>
+
+  <section class="step" data-vis="layer:count:1">
+    <h2 data-fill="countWeek"></h2>
+  </section>
+
+  <section class="step" data-vis="layer:count:2">
+    <h2 data-fill="countDay"></h2>
+  </section>
+
+  <section class="step" data-vis="layer:count:3">
+    <h2 data-fill="countHour"></h2>
+  </section>
+
+  <section class="step" data-vis="layer:count:4">
+    <h2 data-fill="countMinute"></h2>
+    <p class="small" data-fill="countNote"></p>
+  </section>
+
+  <section class="step" data-vis="layer:values">
+    <h2>The Value of the Month gets awarded far more often.</h2>
+    <p data-fill="valuesText"></p>
+  </section>
+
+  <section class="step" data-vis="layer:staff">
+    <h2 data-fill="staffHeadline"></h2>
+    <p>That's across primary and secondary, every week since term started.</p>
+  </section>
+
+  <section class="step" data-vis="clusters:one">
+    <h2 data-fill="adultsOneHead"></h2>
+    <p data-fill="adultsOneText"></p>
+  </section>
+
+  <section class="step" data-vis="clusters:all">
+    <h2>Here is every pupil, with the adults who have recognised them.</h2>
+    <p>Each small cluster is one pupil. The dots around it are the different adults who have given them an award.</p>
+    <p class="small">Pupils are arranged by year group, with Year 2 at the top.</p>
+  </section>
+
+  <section class="step" data-vis="dots:adults">
+    <h2 data-fill="adultsAllHead"></h2>
+    <p data-fill="adultsAllText"></p>
+    <p class="small" data-fill="adultsStaff"></p>
+  </section>
+
+  <section class="step" data-vis="layer:mascots" data-sub="5">
+    <h2>A character for every school value</h2>
+    <p>Each time there is a new Value of the Month, its character is introduced to the pupils.</p>
+    <p class="small">Press forward to bring each character to the front.</p>
+  </section>
+
+</main>
+
+<aside class="stage" id="stage" aria-label="Visual">
+  <canvas id="dots"></canvas>
+  <div class="counter" id="counter"><div class="n" id="counterN"></div><div class="d" id="counterD"></div></div>
+
+  <div class="layer" id="L-role">
+    <div class="tiles">
+      <div class="tile"><strong>Policy</strong><span>Our AI policy, now on version 1.4, covering data protection, staff use and student use.</span></div>
+      <div class="tile"><strong>Staff</strong><span>A 30-minute training session every month, with topics chosen from a staff survey.</span></div>
+      <div class="tile"><strong>Students</strong><span>AI literacy lessons from Year 4, and AI levels on tasks from Year 9.</span></div>
+      <div class="tile"><strong>Tools</strong><span>Apps and websites built with AI for teachers, pupils and families.</span></div>
+    </div>
+  </div>
+
+
+  <div class="layer" id="L-levels">
+    <div class="levels">
+      <div class="lvl"><div class="n" style="background:var(--l0)">0</div><div class="d"><strong>No AI</strong><span>Timed writing, exams, grammar practice. The student does everything.</span></div></div>
+      <div class="lvl"><div class="n" style="background:var(--l1)">1</div><div class="d"><strong>Think with AI</strong><span>AI helps them understand and ask questions. Nothing from it goes into the work.</span></div></div>
+      <div class="lvl"><div class="n" style="background:var(--l2)">2</div><div class="d"><strong>Draft with AI</strong><span>Feedback and ideas for structure. The writing stays theirs, with an AI Use Statement.</span></div></div>
+      <div class="lvl"><div class="n" style="background:var(--l3)">3</div><div class="d"><strong>Create with AI</strong><span>Wider use under teacher guidance, with a Use Statement and a prompt log.</span></div></div>
+    </div>
+  </div>
+
+  <div class="layer" id="L-guide"><div class="guide" tabindex="0" aria-label="Thinking Partner Guide pages" id="guidePages"></div></div>
+  <div class="layer" id="L-snap" data-hold></div>
+  <div class="layer" id="L-timeline"><div class="timeline" id="timeline"></div></div>
+  <div class="layer" id="L-hotw"><div id="hotwBox"></div></div>
+  <div class="layer" id="L-count">
+    <div class="trail" id="countTrail"></div>
+    <div class="bigwrap"><div class="bignum" id="bigA"></div><div class="bignum" id="bigB"></div></div>
+  </div>
+  <div class="layer" id="L-adults"><div class="chart" id="adultsOne"></div></div>
+  <div class="layer" id="L-mascots"><div class="mascots" id="mascots"></div><div class="mcap" id="mcap"></div></div>
+  <div class="layer" id="L-values"><div class="chart" id="valuesChart"></div></div>
+  <div class="layer" id="L-staff"><div class="chart" id="staffChart"></div></div>
+</aside>
+</div>
+
+<!-- Live websites get most of the screen: this panel covers everything right of the narrow text column -->
+<div class="wide" id="wide" aria-label="Live website">
+  <div class="layer" id="L-literacy" data-live></div>
+  <div class="layer" id="L-science" data-live></div>
+  <div class="layer" id="L-maths" data-live></div>
+  <div class="layer" id="L-app" data-live></div>
+</div>
+
+<script>
+/* =========================================================
+   DATA
+   To refresh before the visit, re-run the same queries and
+   replace this block. "asOf" is the date the data was pulled:
+   weeks that had not finished by then are left out.
+   ========================================================= */
+const DATA = {"asOf":"2026-11-24","start":"2026-08-31","halfTermBefore":"2026-11-02","houses":["Bears","Chamois","Eagles","Wolves"],"pupils":[[2,0,4],[2,0,2],[2,0,3],[2,0,2],[2,0,2],[2,0,4],[2,0,3],[2,0,2],[2,0,11],[2,0,3],[2,0,3],[2,0,3],[2,0,22],[2,0,11],[2,0,22],[2,0,22],[2,1,2],[2,1,2],[2,1,4],[2,1,4],[2,1,3],[2,1,2],[2,1,3],[2,1,2],[2,1,2],[2,1,3],[2,1,3],[2,1,3],[2,1,3],[2,1,15],[2,1,15],[2,1,15],[2,1,22],[2,2,2],[2,2,4],[2,2,4],[2,2,4],[2,2,7],[2,2,2],[2,2,2],[2,2,17],[2,2,2],[2,2,3],[2,2,3],[2,2,3],[2,2,8],[2,2,3],[2,2,11],[2,2,15],[2,2,11],[2,3,2],[2,3,2],[2,3,4],[2,3,2],[2,3,4],[2,3,2],[2,3,4],[2,3,4],[2,3,37],[2,3,3],[2,3,3],[2,3,8],[2,3,3],[2,3,3],[2,3,11],[2,3,11],[2,3,11],[2,3,31],[3,0,4],[3,0,3],[3,0,4],[3,0,1],[3,0,3],[3,0,1],[3,0,4],[3,0,1],[3,0,3],[3,0,4],[3,0,1],[3,0,1],[3,0,3],[3,0,1],[3,0,1],[3,0,1],[3,0,3],[3,0,1],[3,1,4],[3,1,3],[3,1,4],[3,1,3],[3,1,3],[3,1,3],[3,1,1],[3,1,4],[3,1,1],[3,1,4],[3,1,1],[3,1,1],[3,1,1],[3,1,1],[3,1,4],[3,1,1],[3,1,1],[3,2,4],[3,2,3],[3,2,3],[3,2,3],[3,2,4],[3,2,4],[3,2,2],[3,2,1],[3,2,3],[3,2,4],[3,2,2],[3,2,1],[3,2,1],[3,2,1],[3,2,1],[3,2,4],[3,2,2],[3,2,64],[3,3,4],[3,3,3],[3,3,1],[3,3,4],[3,3,4],[3,3,3],[3,3,3],[3,3,4],[3,3,4],[3,3,3],[3,3,1],[3,3,1],[3,3,1],[3,3,1],[3,3,1],[3,3,1],[3,3,1],[4,0,1],[4,0,1],[4,0,2],[4,0,1],[4,0,1],[4,0,1],[4,0,2],[4,0,1],[4,0,3],[4,0,2],[4,0,1],[4,0,4],[4,0,4],[4,0,1],[4,0,14],[4,0,1],[4,0,2],[4,0,2],[4,0,1],[4,1,1],[4,1,1],[4,1,1],[4,1,1],[4,1,1],[4,1,2],[4,1,2],[4,1,1],[4,1,3],[4,1,1],[4,1,3],[4,1,2],[4,1,1],[4,1,1],[4,1,1],[4,1,1],[4,1,44],[4,2,1],[4,2,1],[4,2,1],[4,2,1],[4,2,2],[4,2,2],[4,2,2],[4,2,3],[4,2,2],[4,2,2],[4,2,3],[4,2,2],[4,2,1],[4,2,2],[4,2,1],[4,2,2],[4,2,3],[4,3,1],[4,3,1],[4,3,2],[4,3,1],[4,3,1],[4,3,2],[4,3,2],[4,3,2],[4,3,1],[4,3,1],[4,3,1],[4,3,3],[4,3,2],[4,3,1],[4,3,2],[4,3,1],[4,3,2],[5,0,1],[5,0,1],[5,0,1],[5,0,1],[5,0,1],[5,0,1],[5,0,1],[5,0,2],[5,0,1],[5,0,1],[5,0,1],[5,0,1],[5,0,3],[5,0,3],[5,0,1],[5,1,1],[5,1,1],[5,1,1],[5,1,1],[5,1,1],[5,1,1],[5,1,1],[5,1,1],[5,1,3],[5,1,1],[5,1,1],[5,1,1],[5,1,64],[5,1,1],[5,1,1],[5,2,1],[5,2,1],[5,2,1],[5,2,1],[5,2,1],[5,2,3],[5,2,1],[5,2,2],[5,2,1],[5,2,1],[5,2,1],[5,2,1],[5,2,2],[5,2,8],[5,3,1],[5,3,4],[5,3,1],[5,3,1],[5,3,1],[5,3,1],[5,3,1],[5,3,1],[5,3,1],[5,3,1],[5,3,64],[5,3,1],[5,3,1],[5,3,1],[5,3,1],[5,3,15],[6,0,8],[6,0,1],[6,0,1],[6,0,14],[6,0,1],[6,0,1],[6,0,1],[6,0,1],[6,0,1],[6,0,1],[6,0,1],[6,0,1],[6,0,1],[6,1,1],[6,1,1],[6,1,1],[6,1,1],[6,1,1],[6,1,1],[6,1,1],[6,1,3],[6,1,1],[6,1,1],[6,1,1],[6,1,1],[6,1,1],[6,2,1],[6,2,1],[6,2,1],[6,2,1],[6,2,1],[6,2,1],[6,2,1],[6,2,1],[6,2,1],[6,2,1],[6,2,1],[6,2,1],[6,2,73],[6,3,1],[6,3,1],[6,3,1],[6,3,1],[6,3,1],[6,3,1],[6,3,1],[6,3,1],[6,3,8],[6,3,1],[6,3,1],[6,3,1],[7,0,1],[7,0,1],[7,0,1],[7,0,1],[7,0,1],[7,0,12],[7,0,12],[7,0,12],[7,0,7],[7,0,12],[7,0,7],[7,0,7],[7,0,7],[7,0,10],[7,0,21],[7,1,8],[7,1,1],[7,1,12],[7,1,1],[7,1,7],[7,1,1],[7,1,1],[7,1,1],[7,1,7],[7,1,8],[7,1,7],[7,1,12],[7,1,3],[7,1,12],[7,1,10],[7,1,10],[7,2,1],[7,2,1],[7,2,1],[7,2,12],[7,2,1],[7,2,7],[7,2,8],[7,2,6],[7,2,16],[7,2,1],[7,2,12],[7,2,10],[7,2,10],[7,2,7],[7,2,10],[7,2,15],[7,3,1],[7,3,1],[7,3,1],[7,3,1],[7,3,1],[7,3,1],[7,3,6],[7,3,7],[7,3,6],[7,3,7],[7,3,7],[7,3,7],[7,3,10],[7,3,10],[7,3,15],[7,3,42],[7,3,17],[8,0,10],[8,0,3],[8,0,3],[8,0,8],[8,0,11],[8,0,3],[8,0,3],[8,0,11],[8,0,11],[8,0,3],[8,0,8],[8,0,1],[8,0,16],[8,0,9],[8,0,1],[8,0,1],[8,1,11],[8,1,11],[8,1,4],[8,1,8],[8,1,10],[8,1,15],[8,1,11],[8,1,15],[8,1,22],[8,1,3],[8,1,1],[8,1,1],[8,1,1],[8,1,9],[8,1,7],[8,1,38],[8,2,15],[8,2,15],[8,2,4],[8,2,3],[8,2,10],[8,2,3],[8,2,8],[8,2,14],[8,2,15],[8,2,4],[8,2,1],[8,2,0],[8,2,8],[8,2,15],[8,2,1],[8,2,7],[8,3,11],[8,3,15],[8,3,8],[8,3,3],[8,3,15],[8,3,11],[8,3,15],[8,3,8],[8,3,11],[8,3,15],[8,3,11],[8,3,1],[8,3,7],[8,3,9],[8,3,4],[9,0,4],[9,0,4],[9,0,2],[9,0,4],[9,0,18],[9,0,4],[9,0,11],[9,0,4],[9,0,17],[9,0,-1],[9,0,-1],[9,0,-1],[9,1,4],[9,1,4],[9,1,9],[9,1,44],[9,1,9],[9,1,3],[9,1,11],[9,1,35],[9,1,8],[9,1,4],[9,1,-1],[9,1,-1],[9,1,-1],[9,2,15],[9,2,9],[9,2,9],[9,2,3],[9,2,4],[9,2,35],[9,2,17],[9,2,16],[9,2,4],[9,2,11],[9,2,71],[9,2,-1],[9,3,7],[9,3,4],[9,3,4],[9,3,4],[9,3,25],[9,3,21],[9,3,9],[9,3,4],[9,3,16],[9,3,4],[9,3,-1],[9,3,-1],[9,3,-1],[10,0,1],[10,0,7],[10,0,3],[10,0,4],[10,0,7],[10,0,1],[10,0,10],[10,0,7],[10,0,4],[10,0,7],[10,0,10],[10,0,7],[10,0,8],[10,0,64],[10,0,4],[10,0,8],[10,0,7],[10,0,9],[10,0,3],[10,1,1],[10,1,10],[10,1,1],[10,1,1],[10,1,1],[10,1,9],[10,1,1],[10,1,7],[10,1,4],[10,1,2],[10,1,17],[10,1,3],[10,1,7],[10,1,10],[10,1,10],[10,1,4],[10,1,10],[10,1,23],[10,2,10],[10,2,1],[10,2,10],[10,2,4],[10,2,1],[10,2,8],[10,2,23],[10,2,9],[10,2,2],[10,2,10],[10,2,18],[10,2,7],[10,2,36],[10,2,18],[10,2,17],[10,2,7],[10,2,9],[10,2,74],[10,3,1],[10,3,1],[10,3,1],[10,3,10],[10,3,3],[10,3,17],[10,3,1],[10,3,1],[10,3,9],[10,3,7],[10,3,17],[10,3,9],[10,3,18],[10,3,17],[10,3,3],[10,3,4],[10,3,10],[10,3,9],[11,0,2],[11,0,16],[11,0,1],[11,0,2],[11,0,8],[11,0,2],[11,0,7],[11,0,2],[11,0,15],[11,0,11],[11,0,8],[11,0,11],[11,0,8],[11,0,18],[11,0,67],[11,1,1],[11,1,2],[11,1,7],[11,1,2],[11,1,1],[11,1,2],[11,1,2],[11,1,2],[11,1,23],[11,1,10],[11,1,11],[11,1,2],[11,1,16],[11,1,74],[11,2,1],[11,2,2],[11,2,1],[11,2,7],[11,2,50],[11,2,1],[11,2,2],[11,2,1],[11,2,2],[11,2,2],[11,2,11],[11,2,2],[11,2,10],[11,2,15],[11,2,-1],[11,3,2],[11,3,7],[11,3,2],[11,3,10],[11,3,8],[11,3,16],[11,3,15],[11,3,2],[11,3,11],[11,3,1],[11,3,7],[11,3,16],[11,3,2],[11,3,18],[11,3,18],[12,0,9],[12,0,32],[12,0,24],[12,0,36],[12,0,17],[12,0,17],[12,0,14],[12,0,79],[12,0,25],[12,0,24],[12,0,23],[12,0,-1],[12,1,17],[12,1,9],[12,1,36],[12,1,36],[12,1,50],[12,1,50],[12,1,50],[12,1,14],[12,1,17],[12,1,52],[12,1,23],[12,1,74],[12,1,-1],[12,2,17],[12,2,37],[12,2,36],[12,2,32],[12,2,41],[12,2,14],[12,2,24],[12,2,17],[12,2,23],[12,2,24],[12,2,84],[12,2,-1],[12,2,-1],[12,2,-1],[12,3,35],[12,3,46],[12,3,32],[12,3,21],[12,3,9],[12,3,36],[12,3,17],[12,3,17],[12,3,14],[12,3,24],[12,3,79],[12,3,-1],[12,3,-1],[13,0,39],[13,0,17],[13,0,21],[13,0,9],[13,0,22],[13,0,17],[13,0,10],[13,0,9],[13,0,27],[13,0,-1],[13,1,1],[13,1,8],[13,1,10],[13,1,22],[13,1,1],[13,1,38],[13,1,18],[13,1,17],[13,1,27],[13,1,38],[13,2,1],[13,2,2],[13,2,38],[13,2,28],[13,2,79],[13,2,2],[13,2,38],[13,2,21],[13,2,9],[13,2,-1],[13,3,10],[13,3,9],[13,3,8],[13,3,25],[13,3,10],[13,3,22],[13,3,9],[13,3,9],[13,3,9],[13,3,79]],"houseTotals":{"Bears":10935,"Chamois":11137,"Eagles":10305,"Wolves":10418},"hotw":{"Primary":[["2026-08-31","Chamois"],["2026-09-07","Eagles"],["2026-09-14","Chamois"],["2026-09-21","Bears"],["2026-09-28","Chamois"],["2026-10-05","Bears"],["2026-10-12","Chamois"],["2026-10-19","Chamois"],["2026-11-02","Wolves"],["2026-11-09","Bears"],["2026-11-16","Bears"],["2026-11-23","Chamois"]],"Secondary":[["2026-08-31","Chamois"],["2026-09-07","Bears"],["2026-09-14","Eagles"],["2026-09-21","Chamois"],["2026-09-28","Eagles"],["2026-10-05","Chamois"],["2026-10-12","Chamois"],["2026-10-19","Chamois"],["2026-11-02","Bears"],["2026-11-09","Chamois"],["2026-11-16","Chamois"],["2026-11-23","Wolves"]]},"valuesByMonth":{"2026-09":{"Curiosity":1238,"Global Citizenship":504,"Kindness":759,"Resilience":1329,"Respect":2845},"2026-10":{"Curiosity":680,"Global Citizenship":314,"Kindness":1644,"Resilience":772,"Respect":1648},"2026-11":{"Curiosity":397,"Global Citizenship":931,"Kindness":578,"Resilience":390,"Respect":394}},"staffWeekly":[["2026-08-31",38],["2026-09-07",51],["2026-09-14",53],["2026-09-21",58],["2026-09-28",50],["2026-10-05",53],["2026-10-12",49],["2026-10-19",50],["2026-11-02",49],["2026-11-09",49],["2026-11-16",59],["2026-11-23",25]],"competition":{"year":10,"pupils":32,"teams":8,"points":896},"adults":[9,7,6,6,6,6,5,5,4,4,4,4,4,3,3,2,9,7,7,6,5,5,5,5,4,4,4,4,3,3,3,3,2,9,6,6,6,6,6,5,5,5,4,4,4,4,4,3,3,3,8,7,6,6,6,6,5,5,5,5,5,5,4,4,4,4,3,2,10,9,9,8,8,7,7,7,7,7,6,5,5,4,4,3,3,3,10,10,9,8,8,8,8,8,7,7,7,7,6,5,4,3,2,9,8,8,8,8,7,7,7,7,6,6,6,5,4,4,4,3,2,10,9,9,8,8,8,8,7,7,7,6,6,5,5,4,4,4,10,9,9,9,8,8,8,8,7,7,7,7,7,6,6,6,5,4,4,9,8,8,8,8,8,7,7,7,6,6,5,5,4,4,4,4,10,8,7,7,7,7,7,6,6,6,6,5,5,5,5,4,3,9,9,9,8,8,8,8,8,7,7,7,7,7,7,6,6,5,10,9,8,8,8,7,6,6,6,6,6,6,5,5,4,10,8,7,6,6,6,6,6,6,6,5,5,4,4,3,7,7,6,6,6,6,6,6,5,5,5,5,5,4,9,9,7,7,7,7,7,6,6,6,6,5,5,5,4,3,12,8,7,6,6,5,5,5,5,5,4,4,3,8,8,7,6,6,6,5,5,5,5,5,4,4,10,7,7,7,6,5,5,5,5,4,4,4,2,9,9,7,7,6,6,5,5,5,5,5,5,12,9,8,6,6,6,5,5,4,4,3,3,3,3,2,11,10,9,8,8,7,6,5,5,5,5,4,4,4,3,3,10,7,7,6,6,5,5,5,5,4,4,4,4,3,3,2,12,11,10,8,7,6,6,6,5,4,4,4,4,3,3,3,2,12,9,8,8,8,7,7,7,7,7,6,6,6,5,5,5,12,12,11,11,8,8,7,7,7,7,6,6,6,6,5,1,12,11,10,10,10,9,9,8,7,7,6,6,5,5,5,4,11,9,6,6,6,6,6,6,6,5,5,5,5,5,4,7,6,5,4,4,3,3,2,1,0,0,0,6,6,6,5,5,5,4,2,2,2,0,0,0,5,5,4,4,3,3,2,2,2,1,1,0,7,7,6,5,4,4,3,3,2,1,0,0,0,10,8,8,7,7,7,6,6,5,5,5,5,4,3,3,3,3,3,3,9,8,7,7,6,6,5,5,5,5,5,4,4,4,4,4,3,2,7,6,6,6,6,6,6,5,5,5,4,4,4,4,4,4,3,1,8,8,7,6,6,6,5,5,4,4,4,4,4,4,4,3,3,2,7,6,6,5,5,4,4,4,4,4,3,3,3,2,2,6,6,5,5,5,4,4,3,3,2,2,1,1,1,9,7,6,5,5,5,4,4,4,4,4,4,3,3,0,8,7,6,5,5,4,4,4,3,3,3,2,2,2,2,4,3,3,2,2,2,2,1,1,1,1,0,5,4,2,2,1,1,1,1,1,1,1,1,0,3,2,2,2,2,2,2,2,2,1,1,0,0,0,3,3,3,2,2,2,2,1,1,1,1,0,0,3,2,2,2,2,2,1,1,1,0,3,3,2,2,2,2,2,1,1,1,4,3,2,2,2,1,1,1,1,0,3,3,3,2,2,2,2,2,1,1],"adultsExample":{"year":2,"awards":[29,3,3,2,2,1]},"staffAwarding":82};
+
+/* =========================================================
+   SETTINGS you may want to change
+   ========================================================= */
+const HOUSE_COLOURS = { Bears:"#66BB6A", Chamois:"#D4AC34", Eagles:"#EF5350", Wolves:"#42A5F5" };
+const LINKS = {
+  science:  { url:"https://tkhawkey.github.io/sciencehub/", shot:"science-hub.jpg", label:"Year 5 Science" },
+  literacy: { url:"https://tkhawkey.github.io/ailiteracy/", shot:"ai-literacy.jpg", label:"AI literacy" },
+  maths:    { url:"https://tkhawkey.github.io/mathshub/",   shot:"maths-hub.jpg",   label:"Maths Practice Hub" },
+  app:      { pages:[
+                { name:"House points", url:"https://cishousepoints.netlify.app/",            shot:"house-points-live.jpg" },
+                { name:"Competition",  url:"https://cishousepoints.netlify.app/competition", shot:"house-points-competition.jpg" } ],
+              label:"CIS House Points" }
+};
+/* Videos: put name.mp4 (or a name.jpg screenshot) in the assets folder */
+const VIDEOS = { snap:"snap-to-screen" };
+/* For the points-per-week/day/hour steps: school days from 31 August up to the data date
+   (half term and the 1 Sep, 15 Sep and 17 Nov holidays left out), and hours in a school day */
+const SCHOOL_DAYS = 53, SCHOOL_HOURS = 7;
+/* Value characters, in the order they are shown. "month" is when that value was Value of the Month (leave "" if not yet) */
+const MASCOTS = [
+  { value:"Respect",            file:"respect.png",            colour:"#E2531F", month:"September" },
+  { value:"Kindness",           file:"kindness.png",           colour:"#2E6DA4", month:"October" },
+  { value:"Global Citizenship", file:"global-citizenship.png", colour:"#D9A100", month:"November" },
+  { value:"Curiosity",          file:"curiosity.png",          colour:"#F08A00", month:"January" },
+  { value:"Resilience",         file:"resilience.png",         colour:"#3E8E2B", month:"February" }
+];
+/* Headline features from the app's history */
+const FEATURES = [
+  ["May 2026","First version built and put online"],
+  ["Aug 2026","Real class lists in the award window, with smarter pupil search"],
+  ["27 Aug","Special Awards, and a Playground page for break-time points"],
+  ["6 Sep","Term totals on the main screen"],
+  ["13 Sep","Monster mode for younger years: every child gets a monster card"],
+  ["19 Sep","\u201cWho gave me points?\u201d on each pupil's stats card"],
+  ["19 Sep","House of the Week added to the Stats Hub"],
+  ["26 Sep","Printable stats cards for a whole class"],
+  ["4 Oct","House of the Week closes at Friday 2pm, matching assembly"],
+  ["17 Oct","Competition mode: a separate event leaderboard"],
+  ["17 Oct","Award any amount from 1 to 50"],
+  ["17 Oct","Open a group, such as a club or council, like a class"],
+  ["3 Nov","Quick awards for challenges and group results"],
+  ["7 Nov","Groups can be shared with named colleagues"]
+];
+
+/* =========================================================
+   Derived numbers
+   ========================================================= */
+const H = DATA.houses;
+const DAY = 864e5, START = new Date(DATA.start+"T00:00:00");
+const asOf = new Date(DATA.asOf+"T00:00:00");
+const fmtDate = d => d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+const num = n => n.toLocaleString("en-GB");
+const pupils = DATA.pupils.map(([y,h,d],i)=>({y,h,d,i}));
+const total = pupils.length;
+const reached = pupils.filter(p=>p.d>=0).length;
+const primary = pupils.filter(p=>p.y<=6), secondary = pupils.filter(p=>p.y>=7);
+const primReached = primary.filter(p=>p.d>=0).length;
+const firstWeek = pupils.filter(p=>p.d>=0 && p.d<7).length;
+const totalPts = Object.values(DATA.houseTotals).reduce((a,b)=>a+b,0);
+const roundTo = (n,step)=>Math.round(n/step)*step;
+const perMinute = Math.max(1, Math.round(totalPts/SCHOOL_DAYS/SCHOOL_HOURS/60));
+const perWeek = roundTo(totalPts/(SCHOOL_DAYS/5), 100), perDay = roundTo(totalPts/SCHOOL_DAYS, 10), perHour = roundTo(totalPts/SCHOOL_DAYS/SCHOOL_HOURS, 5);
+/* adults per pupil (same order as the pupils) */
+pupils.forEach((p,k)=>p.adults = DATA.adults[k]);
+const median = arr => { const a = arr.slice().sort((x,y)=>x-y); return a[Math.floor((a.length-1)/2)]; };
+const adultsAll = median(pupils.filter(p=>p.adults>0).map(p=>p.adults));
+const pct = (list,n) => Math.round(100*list.filter(p=>p.adults>=n).length/list.length);
+const EX = DATA.adultsExample, exTotal = EX.awards.reduce((a,b)=>a+b,0);
+const words = ["no","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"];
+const COUNT_ROWS = [
+  { v:num(totalPts), l:"points since 31 August" },
+  { v:num(perWeek),  l:"points a week, on average" },
+  { v:num(perDay),   l:"points every school day" },
+  { v:num(perHour),  l:"points every hour of the school day" },
+  { v:num(perMinute), l:"points every minute of every school day" } ];
+const lastDay = Math.max(...pupils.map(p=>p.d));
+const weekDone = w => new Date(w+"T00:00:00").getTime() + 5*DAY <= asOf.getTime();
+
+const hotwP = DATA.hotw.Primary.filter(([w])=>weekDone(w));
+const beforeHT = hotwP.filter(([w])=>w < DATA.halfTermBefore);
+const afterHT = hotwP.filter(([w])=>w >= DATA.halfTermBefore);
+const wins = (arr,h)=>arr.filter(x=>x[1]===h).length;
+const topBefore = H.slice().sort((a,b)=>wins(beforeHT,b)-wins(beforeHT,a))[0];
+
+const staffDone = DATA.staffWeekly.filter(([w])=>weekDone(w));
+const staffAvg = Math.round(staffDone.reduce((s,x)=>s+x[1],0)/staffDone.length);
+
+const VM = DATA.valuesByMonth;
+const ratio = (v,a,b)=> VM[b][v]/Math.max(1,VM[a][v]);
+const kindR = ratio("Kindness","2026-09","2026-10"), gcR = ratio("Global Citizenship","2026-10","2026-11");
+const times = r => r>=2.75 ? "roughly tripled" : r>=1.9 ? "more than doubled" : `rose by ${Math.round((r-1)*100)}%`;
+
+const unreachedByYear = {};
+pupils.filter(p=>p.d<0).forEach(p=>unreachedByYear[p.y]=(unreachedByYear[p.y]||0)+1);
+const listYears = Object.entries(unreachedByYear).map(([y,n])=>`${n} in Year ${y}`);
+const joinList = a => a.length<2 ? a.join("") : a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+
+const FILL = {
+  pupils: num(total),
+  compPupils: DATA.competition.pupils, compYear: DATA.competition.year,
+  hotwHeadline: `${topBefore} won ${wins(beforeHT,topBefore)} of the first ${beforeHT.length} weeks.`,
+  hotwAfter: afterHT.length ? `Since half term, the winners have been ${joinList(afterHT.map(x=>x[1]))}.` : "Since half term",
+  valuesText: `When Kindness became Value of the Month in October, Kindness awards ${times(kindR)}. Global Citizenship ${times(gcR)} in November.`,
+  staffHeadline: `About ${staffAvg} staff give points every week.`,
+  reachHeadline: `${num(reached)} pupils have been recognised since September.`,
+  adultsOneHead: `This Year ${EX.year} pupil has been recognised by ${words[EX.awards.length]||EX.awards.length} different adults.`,
+  adultsOneText: `One adult gave ${EX.awards[0]} of their ${exTotal} awards. The other ${words[EX.awards.length-1]||EX.awards.length-1} are adults from around the school.`,
+  adultsAllHead: `A typical pupil has been recognised by ${words[adultsAll]} different adults.`,
+  adultsAllText: `In primary, ${pct(primary,3)}% of pupils have been recognised by at least three adults, and ${pct(primary,5)}% by five or more.`,
+  adultsStaff: `${DATA.staffAwarding} members of staff have given awards since September. Each column shows how many pupils have been recognised by that number of adults.`,
+  countTotal: `Staff have given ${num(totalPts)} points since September.`,
+  countWeek: `That's about ${num(perWeek)} points every week.`,
+  countDay: `That's about ${num(perDay)} points every school day.`,
+  countHour: `That's about ${num(perHour)} points every hour of the school day.`,
+  countMinute: `That's ${perMinute===2?"two":num(perMinute)} points every minute of every school day.`,
+  countNote: `Worked out over ${SCHOOL_DAYS} school days up to ${fmtDate(new Date(asOf.getTime()-DAY))}, with a ${SCHOOL_HOURS}-hour school day.`,
+  reachText: (primReached===primary.length ? "Every primary pupil has points. " : "")
+             + `${firstWeek>=100 ? "Over "+num(Math.floor(firstWeek/100)*100) : num(firstWeek)} pupils were recognised in the very first week.`
+};
+document.querySelectorAll("[data-fill]").forEach(el=>{ const v = FILL[el.dataset.fill]; if(v!==undefined) el.textContent = v; });
+
+/* =========================================================
+   Media helpers
+   ========================================================= */
+function missing(el, names){
+  const b = document.createElement("div"); b.className = "missing";
+  b.innerHTML = `<span>Add this file</span>${names.map(n=>`<b>assets/${n}</b>`).join("<span>or</span>")}`;
+  el.replaceWith(b);
+}
+function videoHTML(base){
+  return `<div class="media"><video data-base="${base}" muted loop playsinline preload="none"></video></div>`;
+}
+function liveHTML(cfg){
+  const pages = cfg.pages || [{name:"", url:cfg.url, shot:cfg.shot}];
+  const first = pages[0];
+  const toggle = cfg.pages ? `<span class="pagetabs">${pages.map((p,i)=>`<button data-page="${p.url}" data-shot="assets/${p.shot}" aria-pressed="${i===0}">${p.name}</button>`).join("")}</span>` : "";
+  return `<div class="browser"><div class="bar"><span class="dots3"><i></i><i></i><i></i></span>${toggle}
+    <input class="url" type="text" value="${first.url.replace("https://","")}" spellcheck="false" aria-label="Web address">
+    <button class="swap" data-swap="assets/${first.shot}" data-live="${first.url}">Show screenshot</button></div>
+    <div class="viewport"><iframe class="live" data-src="${first.url}" title="${cfg.label}"></iframe></div></div>`;
+}
+document.getElementById("L-literacy").innerHTML = liveHTML(LINKS.literacy);
+document.getElementById("L-maths").innerHTML = liveHTML(LINKS.maths);
+document.getElementById("L-app").innerHTML = liveHTML(LINKS.app);
+document.getElementById("L-science").innerHTML = liveHTML(LINKS.science);
+document.getElementById("L-snap").innerHTML = videoHTML(VIDEOS.snap);
+document.getElementById("guidePages").innerHTML =
+  Array.from({length:12},(_,i)=>`<img loading="lazy" src="assets/guide/page-${String(i+1).padStart(2,"0")}.jpg" alt="Guide page ${i+1}">`).join("");
+
+/* play = false loads the video and holds it on its first frame */
+function startVideo(v, play=true){
+  if(!v.src){
+    v.src = `assets/${v.dataset.base}.mp4`;
+    v.onerror = ()=>{
+      const im = new Image(); im.alt = "";
+      im.onerror = ()=>missing(im, [`${v.dataset.base}.mp4`, `${v.dataset.base}.jpg`]);
+      im.src = `assets/${v.dataset.base}.jpg`; v.replaceWith(im);
+    };
+  }
+  try{ v.currentTime = 0; }catch(e){}
+  const box = v.closest(".media");
+  if(play){ if(box) box.classList.remove("held"); v.play().catch(()=>{}); }
+  else { v.preload = "auto"; v.load(); v.pause(); if(box) box.classList.add("held"); }
+}
+function loadFrames(layer){ layer.querySelectorAll("iframe[data-src]").forEach(f=>{ if(!f.src) f.src = f.dataset.src; }); }
+function loadInFrame(browser, url, shot){
+  const sw = browser.querySelector("[data-swap]");
+  sw.dataset.live = url; if(shot) sw.dataset.swap = shot;
+  browser.querySelector(".url").value = url.replace("https://","");
+  const vp = browser.querySelector(".viewport"), fr = vp.querySelector("iframe");
+  if(fr) fr.src = url;
+  else { const im=new Image(); im.alt=""; im.onerror=()=>missing(im,[sw.dataset.swap.replace("assets/","")]); im.src=sw.dataset.swap; vp.replaceChildren(im); }
+}
+
+/* =========================================================
+   Charts and graphics built from the data
+   ========================================================= */
+(function buildTimeline(){
+  document.getElementById("timeline").innerHTML = FEATURES.map((f,i)=>
+    `<div class="ev" style="transition-delay:${(i*0.06).toFixed(2)}s"><span class="dt">${f[0]}</span><span class="tx">${f[1]}</span></div>`).join("")
+;
+})();
+
+(function buildHotw(){
+  const sq = ([w,h],later)=>`<div class="wk${later?" later":""}"><div class="sq" style="background:${HOUSE_COLOURS[h]}">${h[0]}</div><div class="wd">${fmtDate(new Date(w+"T00:00:00"))}</div></div>`;
+  const tally = H.map(h=>`${h} ${wins(beforeHT,h)}`).join(" · ");
+  const html = `<div class="tally">Primary House of the Week, before half term: ${tally}</div>
+    <div class="hotw" id="hotwRow">${beforeHT.map(x=>sq(x,false)).join("")}
+      ${afterHT.length?`<div class="ht"><span>Half term</span></div>`:""}${afterHT.map(x=>sq(x,true)).join("")}</div>
+    <div class="legend">${H.map(h=>`<span><i style="background:${HOUSE_COLOURS[h]}"></i>${h}</span>`).join("")}</div>
+    <div class="caption">Points from Monday to Friday 2pm, as announced in assembly.</div>`;
+  document.getElementById("hotwBox").innerHTML = html;
+})();
+
+(function buildValues(){
+  const months = Object.keys(VM), vals = ["Curiosity","Global Citizenship","Kindness","Resilience","Respect"];
+  const col = {Curiosity:"#7E77DD","Global Citizenship":"#378ADD",Kindness:"#D4537E",Resilience:"#EF9F27",Respect:"#002199"};
+  const vom = {"2026-09":"Respect","2026-10":"Kindness","2026-11":"Global Citizenship"};
+  const W=900,Hh=460,pad=56, gw=(W-pad)/months.length, bw=gw/(vals.length+1.6);
+  const rawMax = Math.max(...months.flatMap(m=>vals.map(v=>VM[m][v])));
+  const step = rawMax>2000?1000:rawMax>800?500:200, max = Math.ceil(rawMax/step)*step;
+  let s = `<svg viewBox="0 0 ${W} ${Hh+90}" role="img" aria-label="Value awards by month">`;
+  for(let v=0;v<=max;v+=step){ const y=Hh-(Hh-30)*v/max; s+=`<line x1="${pad}" x2="${W}" y1="${y}" y2="${y}" stroke="#DDE1EC"/><text x="${pad-10}" y="${y+5}" text-anchor="end" font-size="14" fill="#5A6175">${num(v)}</text>`; }
+  months.forEach((m,mi)=>{
+    vals.forEach((v,vi)=>{
+      const h=(Hh-30)*VM[m][v]/max, x=pad+mi*gw+bw*(vi+0.8), y=Hh-h, hi = vom[m]===v;
+      s+=`<rect class="bar-rect" style="transition-delay:${(mi*0.15+vi*0.05).toFixed(2)}s" x="${x}" y="${y}" width="${bw*0.86}" height="${h}" rx="4" fill="${col[v]}" opacity="${vom[m]&&!hi?0.35:1}"/>`;
+      if(hi) s+=`<text x="${x+bw*0.43}" y="${y-12}" text-anchor="middle" font-size="15" font-weight="700" fill="${col[v]}">Value of the Month</text>`;
+    });
+    const lbl = new Date(m+"-01T00:00:00").toLocaleDateString("en-GB",{month:"long"}) + (m===DATA.asOf.slice(0,7)?" (so far)":"");
+    s+=`<text x="${pad+mi*gw+gw/2}" y="${Hh+30}" text-anchor="middle" font-size="18" font-weight="700" fill="#1D2233">${lbl}</text>`;
+  });
+  s+=`<g transform="translate(${pad},${Hh+62})">${vals.map((v,i)=>`<rect x="${i*170}" y="-11" width="13" height="13" rx="3" fill="${col[v]}"/><text x="${i*170+20}" y="0" font-size="14" fill="#5A6175">${v}</text>`).join("")}</g></svg>`;
+  document.getElementById("valuesChart").innerHTML = s + `<div class="caption">Value awards given each month, primary and secondary together.</div>`;
+})();
+
+(function buildAdultsOne(){
+  const W=900,Hh=620,cx=450,cy=300,R=230,n=EX.awards.length,max=Math.max(...EX.awards);
+  let lines="",nodes="";
+  EX.awards.forEach((a,i)=>{
+    const ang = -Math.PI/2 + i*2*Math.PI/n, x=cx+R*Math.cos(ang), y=cy+R*Math.sin(ang);
+    const w = 3 + 15*a/max, delay = (0.3 + i*0.45).toFixed(2);
+    lines += `<line class="adl" pathLength="1" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#002199" stroke-opacity=".75" stroke-width="${w}" stroke-linecap="round" style="transition-delay:${delay}s"/>`;
+    const ca = Math.cos(ang), anchor = ca>0.3 ? "start" : ca<-0.3 ? "end" : "middle";
+    const off = anchor==="middle" ? 52 : 36;
+    const lx = cx+(R+off)*ca + (anchor==="start"?8:anchor==="end"?-8:0), ly = cy+(R+off)*Math.sin(ang);
+    nodes += `<g class="adn" style="transition-delay:${(+delay+0.5).toFixed(2)}s"><circle cx="${x}" cy="${y}" r="22" fill="#fff" stroke="#002199" stroke-width="5"/>
+      <text x="${lx}" y="${ly+6}" text-anchor="${anchor}" font-size="17" fill="#5A6175">${a} award${a>1?"s":""}</text></g>`;
+  });
+  document.getElementById("adultsOne").innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="One pupil and the adults who have recognised them">
+    ${lines}<circle cx="${cx}" cy="${cy}" r="34" fill="#D4AC34"/>${nodes}
+    <text x="${cx}" y="${Hh-6}" text-anchor="middle" font-size="16" fill="#5A6175">Line thickness shows how many awards each adult has given.</text></svg>`;
+})();
+
+(function buildMascots(){
+  document.getElementById("mascots").innerHTML = MASCOTS.map((m,i)=>`
+    <div class="masc" style="transition-delay:${(0.15+i*0.18).toFixed(2)}s">
+      <img src="assets/mascots/${m.file}" alt="${m.value} character" onerror="this.style.visibility='hidden'">
+      <span class="month${m.month?"":" soon"}" style="${m.month?`color:${m.colour}`:""}">${m.month || "Coming up"}</span>
+    </div>`).join("");
+})();
+let mascotFocus = -1;
+function setMascotFocus(k){
+  mascotFocus = k;
+  const row = document.getElementById("mascots"), cap = document.getElementById("mcap");
+  row.classList.toggle("focus", k>=0);
+  [...row.children].forEach((el,i)=>{ el.classList.toggle("on", i===k); el.style.transitionDelay = k>=0 ? "0s" : ""; });
+  if(k>=0){
+    const m = MASCOTS[k];
+    cap.innerHTML = `<b style="color:${m.colour}">${m.value}</b><span>${m.month ? `Value of the Month in ${m.month}` : "Coming up as a Value of the Month"}</span>`;
+    cap.classList.add("on");
+  } else cap.classList.remove("on");
+}
+
+(function buildStaff(){
+  const W=900,Hh=420,pad=56,n=staffDone.length,gw=(W-pad)/n,max=Math.max(...staffDone.map(x=>x[1]))*1.1;
+  let s=`<svg viewBox="0 0 ${W} ${Hh+50}" role="img" aria-label="Staff giving points each week">`;
+  for(let k=0;k<=3;k++){ const v=Math.round(max*k/3/10)*10, y=Hh-Hh*v/max; s+=`<line x1="${pad}" x2="${W}" y1="${y}" y2="${y}" stroke="#DDE1EC"/><text x="${pad-10}" y="${y+5}" text-anchor="end" font-size="14" fill="#5A6175">${v}</text>`; }
+  staffDone.forEach(([w,c],i)=>{
+    const h=Hh*c/max, x=pad+i*gw+gw*0.15;
+    s+=`<rect class="bar-rect" style="transition-delay:${(i*0.05).toFixed(2)}s" x="${x}" y="${Hh-h}" width="${gw*0.7}" height="${h}" rx="5" fill="#002199"/>`;
+    s+=`<text x="${x+gw*0.35}" y="${Hh-h-8}" text-anchor="middle" font-size="14" font-weight="700" fill="#002199">${c}</text>`;
+    s+=`<text x="${x+gw*0.35}" y="${Hh+24}" text-anchor="middle" font-size="13" fill="#5A6175">${fmtDate(new Date(w+"T00:00:00"))}</text>`;
+  });
+  const ay=Hh-Hh*staffAvg/max;
+  s+=`<line x1="${pad}" x2="${W}" y1="${ay}" y2="${ay}" stroke="#D4AC34" stroke-width="3" stroke-dasharray="8 6"/>`;
+  s+=`</svg>`;
+  document.getElementById("staffChart").innerHTML = s + `<div class="caption">Number of staff who gave at least one award each week. Dashed line: the average, ${staffAvg}.</div>`;
+})();
+
+/* =========================================================
+   The dots
+   Drawn on a canvas; each change of layout animates every dot
+   from where it is to where it needs to be.
+   ========================================================= */
+const cv = document.getElementById("dots"), ctx = cv.getContext("2d");
+const stageEl = document.getElementById("stage");
+const counter = document.getElementById("counter"), counterN = document.getElementById("counterN"), counterD = document.getElementById("counterD");
+let W=0, Hgt=0, dpr=1;
+const PALE = [214,219,234], NAVY = [0,33,153], BLUE=[55,138,221], GOLD=[212,172,52], BRIGHT=[0,120,255];
+const hex = h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const HC = H.map(h=>hex(HOUSE_COLOURS[h]));
+const sans = getComputedStyle(document.documentElement).getPropertyValue("--sans");
+const serif = getComputedStyle(document.documentElement).getPropertyValue("--serif");
+
+/* each dot: current position/colour, and the tween it is on */
+const dots = pupils.map(p=>({p, x:0,y:0,r:0,c:[...PALE],a:1, fx:0,fy:0,fr:0,fc:[...PALE],fa:1, tx:0,ty:0,tr:0,tc:[...PALE],ta:1, delay:0, litAt:-1}));
+let mode = "field", tweenStart = 0, labels = [], labelStart = 0, running = false;
+/* recognition timeline: plays one school week at a time */
+const WEEK_MS = 900, FADE_MS = 550;
+const nWeeks = Math.floor(lastDay/7)+1;
+let reach = { on:false, start:0, end:false, shown:-1, label:"" };
+
+function rand(i){ const x = Math.sin(i*12.9898+78.233)*43758.5453; return x - Math.floor(x); }
+
+function layoutYears(){
+  const m = W*0.05, years = [2,3,4,5,6,7,8,9,10,11,12,13];
+  const colW = (W-2*m)/years.length;
+  const perRow = 4;
+  const maxRows = Math.ceil(Math.max(...years.map(y=>pupils.filter(p=>p.y===y).length))/perRow);
+  const pitch = Math.min(colW/(perRow+1.2), (Hgt*0.6)/maxRows);
+  const base = Hgt*0.76;
+  const pos = new Map(), lab = [];
+  years.forEach((y,yi)=>{
+    const list = pupils.filter(p=>p.y===y);
+    const x0 = m + yi*colW + (colW-perRow*pitch)/2;
+    list.forEach((p,k)=>{
+      pos.set(p.i, {x:x0+(k%perRow)*pitch+pitch/2, y:base-Math.floor(k/perRow)*pitch-pitch/2, r:pitch*0.36});
+    });
+    lab.push({t:"Y"+y, x:m+yi*colW+colW/2, y:base+pitch*1.6, font:`700 ${Math.max(12,pitch*1.1)}px ${sans}`, c:"#1D2233"});
+  });
+  const pEnd = m+5*colW, sEnd = m+12*colW, ly = base+pitch*3.6;
+  lab.push({t:"Primary", x:(m+pEnd)/2, y:ly, font:`500 ${Math.max(12,pitch)}px ${sans}`, c:"#5A6175", rule:[m+colW*0.1,pEnd-colW*0.1]});
+  lab.push({t:"Secondary", x:(pEnd+sEnd)/2, y:ly, font:`500 ${Math.max(12,pitch)}px ${sans}`, c:"#5A6175", rule:[pEnd+colW*0.1,sEnd-colW*0.1]});
+  return {pos, lab, pitch};
+}
+function layoutHouses(){
+  const m = W*0.08, cw = (W-2*m)/4, perRow = 12;
+  const maxN = Math.max(...H.map((_,h)=>pupils.filter(p=>p.h===h).length));
+  const pitch = Math.min(cw/(perRow+2), (Hgt*0.5)/Math.ceil(maxN/perRow));
+  const base = Hgt*0.7, pos = new Map(), lab = [];
+  H.forEach((name,h)=>{
+    const list = pupils.filter(p=>p.h===h).sort((a,b)=>a.y-b.y);
+    const x0 = m + h*cw + (cw-perRow*pitch)/2;
+    list.forEach((p,k)=> pos.set(p.i,{x:x0+(k%perRow)*pitch+pitch/2, y:base-Math.floor(k/perRow)*pitch-pitch/2, r:pitch*0.36}));
+    const cx = m+h*cw+cw/2;
+    lab.push({t:name, x:cx, y:base+pitch*2.4, font:`700 ${Math.max(16,pitch*1.6)}px ${serif}`, c:HOUSE_COLOURS[name]});
+    lab.push({t:`${list.length} pupils · ${num(DATA.houseTotals[name])} points`, x:cx, y:base+pitch*4.2, font:`500 ${Math.max(12,pitch*0.95)}px ${sans}`, c:"#5A6175"});
+  });
+  return {pos, lab, pitch};
+}
+function layoutField(){
+  const pos = new Map(), m = W*0.08;
+  const cols = Math.ceil(Math.sqrt(total*(W-2*m)/(Hgt*0.8))), rows = Math.ceil(total/cols);
+  const cw = (W-2*m)/cols, ch = (Hgt*0.8)/rows, r = Math.min(cw,ch)*0.3;
+  pupils.forEach((p,k)=>{
+    const order = Math.floor(rand(k+3)*total*7)%total; // scatter
+    const c = k%cols, rw = Math.floor(k/cols);
+    pos.set(p.i,{x:m+c*cw+cw/2+(rand(k)-.5)*cw*0.7, y:Hgt*0.1+rw*ch+ch/2+(rand(k+99)-.5)*ch*0.7, r});
+  });
+  return {pos, lab:[], pitch:Math.min(cw,ch)};
+}
+
+/* colour rules for each mode */
+function targetColour(p, m){
+  const house = HC[p.h];
+  switch(m){
+    case "field": return [NAVY, 0.25+rand(p.i+7)*0.6];
+    case "literacy": return (p.y>=4 && p.y<=8) ? [NAVY,1] : [PALE,1];
+    case "levels": return p.y>=9 ? [BRIGHT,1] : (p.y>=4 ? [NAVY,0.32] : [PALE,1]);
+    case "y5": return p.y===5 ? [GOLD,1] : [PALE,1];
+    case "houses": return [house,1];
+    case "reach": case "reach-end": return [[196,202,220],1];
+    case "adults": return p.adults===0 ? [PALE,0] : p.y<=6 ? [NAVY,1] : [[126,119,221],1];
+  }
+  return [PALE,1];
+}
+function layoutAdults(){
+  const maxA = Math.max(...pupils.map(p=>p.adults)), cols = maxA;
+  const m = W*0.07, colW = (W-2*m)/cols, perRow = 4;
+  const counts = Array.from({length:cols+1},(_,a)=>pupils.filter(p=>p.adults===a).length);
+  const rows = Math.ceil(Math.max(...counts.slice(1))/perRow);
+  const pitch = Math.min(colW/(perRow+1.2), (Hgt*0.6)/rows);
+  const base = Hgt*0.78, pos = new Map(), lab = [];
+  for(let a=1;a<=cols;a++){
+    const list = pupils.filter(p=>p.adults===a).sort((x,y)=>(x.y>6)-(y.y>6) || x.y-y.y);
+    const x0 = m+(a-1)*colW+(colW-perRow*pitch)/2;
+    list.forEach((p,k)=>pos.set(p.i,{x:x0+(k%perRow)*pitch+pitch/2, y:base-Math.floor(k/perRow)*pitch-pitch/2, r:pitch*0.36}));
+    lab.push({t:String(a), x:m+(a-1)*colW+colW/2, y:base+pitch*1.8, font:`700 ${Math.max(13,pitch*1.2)}px ${sans}`, c:a===adultsAll?"#D4AC34":"#1D2233"});
+  }
+  /* pupils with no awards yet are not part of this picture */
+  pupils.filter(p=>p.adults===0).forEach(p=>pos.set(p.i,{x:W/2, y:base, r:0}));
+  lab.push({t:"Number of different adults who have given the pupil an award", x:W/2, y:base+pitch*4, font:`500 ${Math.max(12,pitch)}px ${sans}`, c:"#5A6175"});
+  const topA = base - Math.ceil(counts[adultsAll]/perRow)*pitch - pitch*1.2;
+  lab.push({t:"Typical pupil", x:m+(adultsAll-1)*colW+colW/2, y:topA, font:`700 ${Math.max(12,pitch*1.05)}px ${sans}`, c:"#D4AC34"});
+  lab.push({t:"● Primary   ● Secondary", x:W-m, y:Hgt*0.2, font:`500 ${Math.max(12,pitch)}px ${sans}`, c:"#5A6175", align:"right", legend:true});
+  return {pos, lab, pitch};
+}
+function layoutFor(m){ return m==="houses" ? layoutHouses() : m==="field" ? layoutField() : m==="adults" ? layoutAdults() : layoutYears(); }
+
+function setMode(m, instant){
+  mode = m;
+  const L = layoutFor(m);
+  const now = performance.now();
+  dots.forEach((d,k)=>{
+    const t = L.pos.get(d.p.i), [c,a] = targetColour(d.p, m);
+    d.fx=d.x; d.fy=d.y; d.fr=d.r; d.fc=[...d.c]; d.fa=d.a;
+    d.tx=t.x; d.ty=t.y; d.tr = t.r * (m==="levels" && d.p.y>=9 ? 1.2 : 1); d.tc=c; d.ta=a;
+    d.delay = instant ? 0 : rand(k+31)*320 + (m==="houses" ? rand(k)*260 : 0);
+    if(instant){ d.x=t.x; d.y=t.y; d.r=t.r; d.c=[...c]; d.a=a; }
+  });
+  labels = L.lab; labelStart = now; tweenStart = now;
+  if(m==="reach" || m==="reach-end"){
+    const end = m==="reach-end";
+    reach = {on:true, start: now+1100, end, shown: end ? -1 : 0, label:""};
+    /* each pupil lights up during the week of their first award, spread across that week */
+    dots.forEach((d,k)=>{ d.litT = d.p.d<0 ? Infinity : end ? -Infinity : reach.start + Math.floor(d.p.d/7)*WEEK_MS + rand(k+5)*(WEEK_MS-150); });
+    counterN.textContent = num(reached);
+    counter.classList.remove("done");
+    counter.classList.add("on");
+  }
+  else { reach.on=false; counter.classList.remove("on","done"); }
+  kick();
+}
+
+const ease = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+function kick(){ if(!running){ running = true; requestAnimationFrame(frame); } }
+
+function frame(now){
+  if(clusterMode){
+    const busyC = drawClusters(now);
+    if(busyC) requestAnimationFrame(frame); else running = false;
+    return;
+  }
+  const DUR = 1000;
+  let busy = false;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,Hgt);
+
+  let litCount = 0;
+
+  for(const d of dots){
+    const t = Math.min(1, Math.max(0,(now-tweenStart-d.delay)/DUR));
+    if(t<1) busy = true;
+    const e = ease(t);
+    d.x = d.fx+(d.tx-d.fx)*e; d.y = d.fy+(d.ty-d.fy)*e; d.r = d.fr+(d.tr-d.fr)*e;
+    for(let j=0;j<3;j++) d.c[j] = d.fc[j]+(d.tc[j]-d.fc[j])*e;
+    d.a = d.fa+(d.ta-d.fa)*e;
+    let c = d.c, r = d.r, a = d.a;
+    if(reach.on && d.litT===Infinity){
+      const endT = reach.start + nWeeks*WEEK_MS;
+      const k = reach.end ? 1 : Math.min(1, Math.max(0,(now-endT)/800));
+      a = d.a*(1-0.8*k);
+    }
+    if(reach.on && now >= d.litT){
+      litCount++;
+      const k = Math.min(1,(now-d.litT)/FADE_MS);
+      if(k<1){ busy = true; const e2 = k*k*(3-2*k), hc = HC[d.p.h];
+        c = [c[0]+(hc[0]-c[0])*e2, c[1]+(hc[1]-c[1])*e2, c[2]+(hc[2]-c[2])*e2];
+        r = d.r*(1+0.3*Math.sin(Math.PI*k)); }
+      else c = HC[d.p.h];
+      a = 1;
+    }
+    if(mode==="levels" && d.p.y>=9){
+      ctx.globalAlpha = 0.16*Math.min(1,(now-tweenStart)/DUR); ctx.fillStyle = "rgb(0,120,255)";
+      ctx.beginPath(); ctx.arc(d.x,d.y,d.r*2.1,0,7); ctx.fill(); }
+    if(mode==="y5" && d.p.y===5){ busy = true; const pulse = 0.5+0.5*Math.sin(now/380 + d.p.i*0.3);
+      ctx.globalAlpha = 0.18*pulse; ctx.fillStyle = "rgb(212,172,52)"; ctx.beginPath(); ctx.arc(d.x,d.y,d.r*2.3,0,7); ctx.fill(); }
+    ctx.globalAlpha = a; ctx.fillStyle = `rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;
+    ctx.beginPath(); ctx.arc(d.x,d.y,Math.max(0.5,r),0,7); ctx.fill();
+  }
+
+  if(reach.on){
+    const endT = reach.start + nWeeks*WEEK_MS + FADE_MS;
+    if(now < endT && !reach.end) busy = true;
+    const finished = reach.end || now>=endT;
+    const wk = Math.min(nWeeks-1, Math.floor((now-reach.start)/WEEK_MS));
+    const label = finished ? "pupils recognised since September"
+                : now < reach.start ? "" : `Week of ${fmtDate(new Date(START.getTime()+wk*7*DAY))}`;
+    if(label!==reach.label){ counterD.textContent = label; reach.label = label; }
+    counter.classList.toggle("done", finished);
+  }
+
+  /* labels fade in after the dots start moving */
+  const la = Math.min(1, Math.max(0,(now-labelStart-500)/500)); if(la<1) busy = true;
+  ctx.globalAlpha = la; ctx.textAlign = "center";
+  for(const l of labels){
+    if(l.legend){
+      ctx.font = l.font; ctx.textAlign = "left";
+      const fs = parseFloat(l.font.split(" ")[1]); let x = l.x - ctx.measureText("Primary").width - ctx.measureText("Secondary").width - fs*4.2;
+      [["Primary","rgb(0,33,153)"],["Secondary","rgb(126,119,221)"]].forEach(([t,c])=>{
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x+fs*0.4, l.y-fs*0.35, fs*0.4, 0, 7); ctx.fill();
+        ctx.fillStyle = l.c; ctx.fillText(t, x+fs*1.1, l.y); x += fs*2.2 + ctx.measureText(t).width;
+      });
+      ctx.textAlign = "center"; continue;
+    }
+    ctx.font = l.font; ctx.fillStyle = l.c; ctx.fillText(l.t, l.x, l.y);
+    if(l.rule){ ctx.strokeStyle="#C5CCE0"; ctx.lineWidth=2; ctx.beginPath(); const ry=l.y-parseFloat(l.font.split(" ")[1])*1.2; ctx.moveTo(l.rule[0],ry); ctx.lineTo(l.rule[1],ry); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+
+  if(busy) requestAnimationFrame(frame); else running = false;
+}
+
+/* =========================================================
+   Clusters: each pupil drawn as a core dot with one small dot
+   for every adult who has recognised them. Everything is drawn
+   once in "world" positions and a camera zooms in and out.
+   ========================================================= */
+let clusterMode = null, cl = null;
+const cam = { s:1, x:0, y:0, fs:1, fx:0, fy:0, ts:1, tx:0, ty:0, start:0, dur:1600 };
+const ZOOM_MS = 1700;
+const exPupil = pupils.find(p=>p.y===EX.year && p.adults===EX.awards.length) || pupils.find(p=>p.adults>0);
+
+function layoutClusters(){
+  const list = pupils.filter(p=>p.adults>0).sort((a,b)=>a.y-b.y || a.h-b.h);
+  const m = W*0.05, top = Hgt*0.06, aw = W-2*m, ah = Hgt*0.88;
+  const cols = Math.ceil(Math.sqrt(list.length*aw/ah)), rows = Math.ceil(list.length/cols);
+  const cell = Math.min(aw/cols, ah/rows);
+  const ox = m + (aw - cols*cell)/2, oy = top + (ah - rows*cell)/2;
+  list.forEach((p,k)=>{ p.cx = ox + (k%cols)*cell + cell/2; p.cy = oy + Math.floor(k/cols)*cell + cell/2; });
+  return { list, cell, ring: cell*0.34, core: cell*0.11, sat: cell*0.06 };
+}
+function camFor(which){
+  if(which==="one"){ const s = (Hgt*0.52)/(2*cl.ring); return { s, x:exPupil.cx, y:exPupil.cy }; }
+  return { s:1, x:W/2, y:Hgt/2 };
+}
+function setClusters(which){
+  const now = performance.now();
+  if(!cl || clusterMode===null) cl = layoutClusters();
+  const first = clusterMode===null;
+  const t = camFor(which);
+  if(first){ const c = camFor(which); Object.assign(cam,{s:c.s,x:c.x,y:c.y}); }
+  Object.assign(cam,{fs:cam.s, fx:cam.x, fy:cam.y, ts:t.s, tx:t.x, ty:t.y, start:now, dur: first ? 1 : ZOOM_MS});
+  if(which==="one"){ cl.oneStart = now + (first?500:ZOOM_MS); cl.allStart = Infinity; }
+  else { cl.allStart = now + (first?0:250); if(first) cl.oneStart = -1e9; }
+  clusterMode = which;
+  counter.classList.remove("on","done");
+  kick();
+}
+function leaveClusters(){
+  /* hand over to the ordinary dots: each starts where its cluster core is on screen */
+  const sx = x => W/2 + cam.s*(x-cam.x), sy = y => Hgt/2 + cam.s*(y-cam.y);
+  dots.forEach(d=>{
+    const p = d.p;
+    if(p.adults>0){ d.x = sx(p.cx); d.y = sy(p.cy); d.r = cl.core*cam.s; d.c = [...HC[p.h]]; d.a = 1; }
+    else { d.a = 0; d.x = W/2; d.y = Hgt/2; d.r = 0; }
+  });
+  clusterMode = null; mode = "";
+}
+const easeIO = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+
+function drawClusters(now){
+  let busy = false;
+  /* camera: zoom on a log scale so the speed feels even */
+  const t = Math.min(1, (now-cam.start)/cam.dur), e = easeIO(t);
+  if(t<1) busy = true;
+  cam.s = Math.exp(Math.log(cam.fs) + (Math.log(cam.ts)-Math.log(cam.fs))*e);
+  const w = (1/cam.fs === 1/cam.ts) ? e : (1/cam.s - 1/cam.fs)/(1/cam.ts - 1/cam.fs);
+  cam.x = cam.fx + (cam.tx-cam.fx)*w; cam.y = cam.fy + (cam.ty-cam.fy)*w;
+
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,Hgt);
+  ctx.setTransform(dpr*cam.s,0,0,dpr*cam.s, dpr*(W/2-cam.s*cam.x), dpr*(Hgt/2-cam.s*cam.y));
+  const {list, ring, core, sat} = cl, GROW = 600;
+
+  /* everyone except the example pupil */
+  const spokes = new Path2D(), sats = new Path2D(), cores = H.map(()=>new Path2D());
+  for(const p of list){
+    if(p===exPupil) continue;
+    const st = cl.allStart + rand(p.i+11)*900;
+    const g = Math.min(1, Math.max(0,(now-st)/GROW));
+    if(g<1 && now>=cl.allStart-1) busy = true;
+    cores[p.h].moveTo(p.cx+core, p.cy); cores[p.h].arc(p.cx, p.cy, core, 0, 7);
+    if(g<=0) continue;
+    const ge = g*g*(3-2*g);
+    for(let j=0;j<p.adults;j++){
+      const ang = -Math.PI/2 + j*2*Math.PI/p.adults + rand(p.i)*0.6;
+      const x = p.cx + ring*ge*Math.cos(ang), y = p.cy + ring*ge*Math.sin(ang);
+      spokes.moveTo(p.cx,p.cy); spokes.lineTo(x,y);
+      sats.moveTo(x+sat,y); sats.arc(x,y,sat,0,7);
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = "rgba(0,33,153,.45)"; ctx.lineWidth = sat*0.5; ctx.stroke(spokes);
+  ctx.fillStyle = "#002199"; ctx.fill(sats);
+  H.forEach((h,k)=>{ ctx.fillStyle = HOUSE_COLOURS[h]; ctx.fill(cores[k]); });
+
+  /* the example pupil: thicker lines for adults who gave more awards */
+  const p = exPupil, n = EX.awards.length, maxA = Math.max(...EX.awards);
+  for(let j=0;j<n;j++){
+    const st = cl.oneStart + 200 + j*380;
+    const g = Math.min(1, Math.max(0,(now-st)/GROW)); if(g<1) busy = true;
+    if(g<=0) continue;
+    const ge = g*g*(3-2*g), ang = -Math.PI/2 + j*2*Math.PI/n;
+    const x = p.cx + ring*ge*Math.cos(ang), y = p.cy + ring*ge*Math.sin(ang);
+    ctx.strokeStyle = "rgba(0,33,153,.75)"; ctx.lineCap = "round";
+    ctx.lineWidth = ring*(0.02 + 0.09*EX.awards[j]/maxA);
+    ctx.beginPath(); ctx.moveTo(p.cx,p.cy); ctx.lineTo(x,y); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.lineWidth = sat*0.32;
+    ctx.beginPath(); ctx.arc(x,y,sat*1.15,0,7); ctx.fill(); ctx.strokeStyle = "#002199"; ctx.stroke();
+    /* award labels, only readable while zoomed in */
+    const zoomIn = Math.min(1, Math.max(0,(cam.s-2)/6));
+    if(zoomIn>0 && g>=1){
+      ctx.globalAlpha = zoomIn; ctx.fillStyle = "#5A6175";
+      ctx.font = `500 ${15/cam.s}px ${sans}`;
+      const ca = Math.cos(ang);
+      ctx.textAlign = ca>0.3 ? "left" : ca<-0.3 ? "right" : "center";
+      const lx = p.cx + (ring+sat*2.2)*ca;
+      const ly = p.cy + (ring+sat*2.2)*Math.sin(ang) + (Math.abs(ca)<=0.3 ? (Math.sin(ang)>0?14:-6) : 5)/cam.s;
+      ctx.fillText(`${EX.awards[j]} award${EX.awards[j]>1?"s":""}`, lx, ly);
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.fillStyle = "#D4AC34"; ctx.beginPath(); ctx.arc(p.cx,p.cy,ring*0.22,0,7); ctx.fill();
+  ctx.textAlign = "center";
+  return busy;
+}
+
+function resize(){
+  const r = stageEl.getBoundingClientRect();
+  W = r.width; Hgt = r.height; dpr = window.devicePixelRatio||1;
+  cv.width = Math.round(W*dpr); cv.height = Math.round(Hgt*dpr);
+  if(clusterMode){ cl = layoutClusters(); const c = camFor(clusterMode); Object.assign(cam,{s:c.s,x:c.x,y:c.y,fs:c.s,fx:c.x,fy:c.y,ts:c.s,tx:c.x,ty:c.y,dur:1}); kick(); }
+  else setMode(mode, true);
+}
+let rT; addEventListener("resize", ()=>{ clearTimeout(rT); rT = setTimeout(resize,120); });
+
+/* =========================================================
+   Steps: spotlight, stage and chapter menu
+   ========================================================= */
+const steps = [...document.querySelectorAll(".step")];
+const layers = [...document.querySelectorAll(".layer")];
+const wideEl = document.getElementById("wide");
+const chapterBtns = [...document.querySelectorAll("[data-jump]")];
+let cur = -1, lastDotsMode = "field";
+
+const trailEl = document.getElementById("countTrail");
+trailEl.innerHTML = COUNT_ROWS.map(r=>`<div class="row"><b>${r.v}</b><span>${r.l}</span></div>`).join("");
+const bigs = [document.getElementById("bigA"), document.getElementById("bigB")];
+let countK = -1, bigI = 0;
+function setCount(k){
+  if(k===countK) return;
+  const fresh = bigs[1-bigI], old = bigs[bigI];
+  fresh.innerHTML = `<div class="v">${COUNT_ROWS[k].v}</div><div class="l">${COUNT_ROWS[k].l}</div>`;
+  fresh.classList.remove("out"); void fresh.offsetWidth; fresh.classList.add("in");
+  old.classList.remove("in"); old.classList.add("out");
+  bigI = 1-bigI; countK = k;
+  [...trailEl.children].forEach((r,i)=>r.classList.toggle("on", i<k));
+}
+function chapterOf(i){ for(let k=i;k>=0;k--) if(steps[k].dataset.chapter) return steps[k].dataset.chapter; return null; }
+
+function activate(i){
+  if(i===cur) return;
+  cur = i;
+  steps.forEach((s,k)=>s.classList.toggle("on", k===i));
+  const [kind, name, arg] = steps[i].dataset.vis.split(":");
+  if(name==="count") setCount(+arg);
+  let layerId = null;
+  if(kind==="clusters") setClusters(name);
+  else if(clusterMode) leaveClusters();
+  if(kind==="dots"){ if(name!==mode) setMode(name); lastDotsMode = name; }
+  else if(kind==="clusters"){}
+  else layerId = name==="hotw-all" ? "L-hotw" : "L-"+name;
+  const isWide = !!layerId && document.getElementById(layerId).parentElement===wideEl;
+  document.body.classList.toggle("is-wide", isWide);
+  stageEl.classList.toggle("covered", !!layerId && !isWide);
+  stageEl.classList.toggle("clear", layerId==="L-mascots");
+  layers.forEach(L=>{
+    const on = L.id===layerId;
+    L.classList.toggle("on", on);
+    L.querySelectorAll("video").forEach(v=>{
+      if(on){ const hold = L.hasAttribute("data-hold"); startVideo(v, !hold); if(hold) heldVideo = v; }
+      else if(v.pause) v.pause();
+    });
+  });
+  if(layerId) loadFrames(document.getElementById(layerId));
+  /* get the next live site ready in the background */
+  const nxt = steps[i+1] && steps[i+1].dataset.vis.split(":");
+  if(nxt && nxt[0]==="layer"){ const L = document.getElementById("L-"+nxt[1]); if(L) loadFrames(L); }
+  const row = document.getElementById("hotwRow"); if(row) row.classList.toggle("all", name==="hotw-all");
+  const ch = chapterOf(i);
+  chapterBtns.forEach(b=>b.setAttribute("aria-current", b.dataset.jump===ch));
+}
+
+let programmatic = 0;
+/* a held video waits on screen; the next "forward" press plays it instead of moving on */
+let heldVideo = null;
+function playHeld(){
+  if(!heldVideo || !heldVideo.isConnected){ heldVideo = null; return false; }
+  startVideo(heldVideo, true); heldVideo = null; return true;
+}
+/* steps with data-sub="n" take n extra presses before moving on */
+let subIdx = -1;
+function subStep(dir){
+  const s = steps[cur], n = s && +s.dataset.sub;
+  if(!n) return false;
+  const next = subIdx + dir;
+  if(next < -1 || next >= n) return false;
+  subIdx = next;
+  if(s.dataset.vis==="layer:mascots") setMascotFocus(subIdx);
+  return true;
+}
+function goTo(i){
+  heldVideo = null; subIdx = -1; setMascotFocus(-1);
+  const n = steps.length; i = (i+n)%n;
+  activate(i);
+  programmatic = performance.now();
+  steps[i].scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto":"smooth", block:"center"});
+}
+
+/* scrolling by mouse or trackpad also moves the spotlight */
+const io = new IntersectionObserver(entries=>{
+  if(performance.now()-programmatic < 900) return;
+  entries.forEach(e=>{ if(e.isIntersecting) activate(steps.indexOf(e.target)); });
+},{rootMargin:"-45% 0px -45% 0px"});
+steps.forEach(s=>io.observe(s));
+
+chapterBtns.forEach(b=>b.addEventListener("click",()=>{
+  goTo(steps.findIndex(s=>s.dataset.chapter===b.dataset.jump));
+}));
+
+/* clicks inside the stage: page toggle and screenshot swap */
+document.addEventListener("click", e=>{
+  if(e.target.closest(".media.held")){ playHeld(); return; }
+  const pg = e.target.closest("[data-page]");
+  if(pg){
+    pg.parentElement.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-pressed", b===pg));
+    loadInFrame(pg.closest(".browser"), pg.dataset.page, pg.dataset.shot); return;
+  }
+  const sw = e.target.closest("[data-swap]");
+  if(sw){
+    const vp = sw.closest(".browser").querySelector(".viewport"), fr = vp.querySelector("iframe");
+    if(fr){ const im=new Image(); im.alt=""; im.onerror=()=>missing(im,[sw.dataset.swap.replace("assets/","")]); im.src=sw.dataset.swap; vp.replaceChildren(im); sw.textContent="Show live site"; }
+    else { const f=document.createElement("iframe"); f.className="live"; f.src=sw.dataset.live; vp.replaceChildren(f); sw.textContent="Show screenshot"; }
+  }
+});
+
+/* =========================================================
+   Keyboard and presentation clickers
+   ========================================================= */
+const NEXT_KEYS = ["ArrowRight","PageDown","Right","ArrowDown","Down","Next"];
+const PREV_KEYS = ["ArrowLeft","PageUp","Left","ArrowUp","Up","Prior"];
+const NEXT_CODES = [34,39,40], PREV_CODES = [33,37,38];
+let lastKey = 0, keyDebug = null;
+window.addEventListener("keydown", e=>{
+  if(e.target.tagName==="INPUT"){
+    if(e.key==="Enter"){
+      e.preventDefault(); let u = e.target.value.trim();
+      if(u && !/^https?:\/\//i.test(u)) u = "https://"+u;
+      if(u){ const br = e.target.closest(".browser"); br.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-pressed","false")); loadInFrame(br,u,null); }
+      e.target.blur();
+    } else if(e.key==="Escape") e.target.blur();
+    return;
+  }
+  if((e.key==="ArrowDown"||e.key==="ArrowUp") && document.activeElement && document.activeElement.closest && document.activeElement.closest(".guide")) return;
+  const k = e.key, c = e.keyCode;
+  let dir = 0;
+  if(NEXT_KEYS.includes(k)||NEXT_CODES.includes(c)||k===" ") dir = 1;
+  else if(PREV_KEYS.includes(k)||PREV_CODES.includes(c)) dir = -1;
+  if(dir){
+    e.preventDefault();
+    const now = performance.now(); if(now-lastKey<250) return; lastKey = now;
+    if(dir===1 && playHeld()) return;
+    if(subStep(dir)) return;
+    goTo(cur+dir);
+  } else if(k==="Home"){ e.preventDefault(); goTo(0); }
+  if(keyDebug) keyDebug.textContent = `Last key: ${k||"?"} (code ${c})`;
+}, true);
+
+/* a live website takes the keyboard when clicked; take it back when the mouse leaves it */
+setInterval(()=>{ const a=document.activeElement; if(a && a.tagName==="IFRAME" && !a.matches(":hover")){ a.blur(); window.focus(); } }, 500);
+document.addEventListener("mouseout", e=>{ if(e.target.tagName==="IFRAME" && document.activeElement===e.target){ e.target.blur(); window.focus(); } });
+
+if(location.search.includes("keys")){
+  keyDebug = document.createElement("div");
+  keyDebug.style.cssText="position:fixed;left:12px;bottom:12px;z-index:99;background:#1D2233;color:#fff;font:14px system-ui;padding:8px 12px;border-radius:8px";
+  keyDebug.textContent="Press a button on your clicker"; document.body.appendChild(keyDebug);
+}
+
+/* start */
+resize();
+setMode("field", true);
+dots.forEach(d=>{ d.a = 0; d.fa = 0; });
+setMode("field");
+activate(0);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>kick());
+</script>
+</body>
+</html>
