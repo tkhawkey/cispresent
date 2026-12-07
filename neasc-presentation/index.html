@@ -178,7 +178,6 @@ body.is-wide .chapters{opacity:0;pointer-events:none}
 .masc{flex:1;max-width:220px;display:flex;flex-direction:column;align-items:center;gap:10px;
   opacity:0;transform:translateY(60px) scale(.9);transition:opacity .6s ease,transform .8s cubic-bezier(.34,1.56,.64,1)}
 .layer.on .masc{opacity:1;transform:none}
-.masc{will-change:transform,opacity}
 .masc img{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 18px rgba(0,20,100,.18))}
 .masc:nth-child(2),.masc:nth-child(4){margin-bottom:28px}
 .masc:nth-child(3){margin-bottom:48px}
@@ -358,6 +357,12 @@ body.is-wide .chapters{opacity:0;pointer-events:none}
     <p class="small">Press forward to bring each character to the front.</p>
   </section>
 
+  <section class="step" data-vis="layer:intro">
+    <h2>Each character is introduced in assembly</h2>
+    <p>Just before a value becomes Value of the Month, the children meet its character in a short film in assembly.</p>
+    <p>This is the one that introduced Kind Kevin.</p>
+  </section>
+
 </main>
 
 <aside class="stage" id="stage" aria-label="Visual">
@@ -385,6 +390,7 @@ body.is-wide .chapters{opacity:0;pointer-events:none}
 
   <div class="layer" id="L-guide"><div class="guide" tabindex="0" aria-label="Thinking Partner Guide pages" id="guidePages"></div></div>
   <div class="layer" id="L-snap" data-hold></div>
+  <div class="layer" id="L-intro" data-hold></div>
   <div class="layer" id="L-timeline"><div class="timeline" id="timeline"></div></div>
   <div class="layer" id="L-hotw"><div id="hotwBox"></div></div>
   <div class="layer" id="L-count">
@@ -430,7 +436,7 @@ const LINKS = {
               label:"CIS House Points" }
 };
 /* Videos: put name.mp4 (or a name.jpg screenshot) in the assets folder */
-const VIDEOS = { snap:"snap-to-screen" };
+const VIDEOS = { snap:"snap-to-screen", intro:"Kind Kevin Intro Video" };
 /* For the points-per-week/day/hour steps: school days from 31 August up to the data date
    (half term and the 1 Sep, 15 Sep and 17 Nov holidays left out), and hours in a school day */
 const SCHOOL_DAYS = 62, SCHOOL_HOURS = 7;
@@ -552,8 +558,9 @@ function missing(el, names){
   b.innerHTML = `<span>Add this file</span>${names.map(n=>`<b>assets/${n}</b>`).join("<span>or</span>")}`;
   el.replaceWith(b);
 }
-function videoHTML(base){
-  return `<div class="media"><video data-base="${base}" muted loop playsinline preload="none"></video></div>`;
+/* opts.once: play through once and stop on the last frame; opts.sound: play with sound */
+function videoHTML(base, opts={}){
+  return `<div class="media"><video data-base="${base}" ${opts.sound?"":"muted"} ${opts.once?"":"loop"} playsinline preload="none"></video></div>`;
 }
 function liveHTML(cfg){
   const pages = cfg.pages || [{name:"", url:cfg.url, shot:cfg.shot}];
@@ -569,8 +576,9 @@ document.getElementById("L-maths").innerHTML = liveHTML(LINKS.maths);
 document.getElementById("L-app").innerHTML = liveHTML(LINKS.app);
 document.getElementById("L-science").innerHTML = liveHTML(LINKS.science);
 document.getElementById("L-snap").innerHTML = videoHTML(VIDEOS.snap);
+document.getElementById("L-intro").innerHTML = videoHTML(VIDEOS.intro, {once:true, sound:true});
 document.getElementById("guidePages").innerHTML =
-  Array.from({length:12},(_,i)=>`<img decoding="async" src="assets/guide/page-${String(i+1).padStart(2,"0")}.jpg" alt="Guide page ${i+1}">`).join("");
+  Array.from({length:12},(_,i)=>`<img loading="lazy" src="assets/guide/page-${String(i+1).padStart(2,"0")}.jpg" alt="Guide page ${i+1}">`).join("");
 
 /* play = false loads the video and holds it on its first frame */
 function startVideo(v, play=true){
@@ -587,22 +595,7 @@ function startVideo(v, play=true){
   if(play){ if(box) box.classList.remove("held"); v.play().catch(()=>{}); }
   else { v.preload = "auto"; v.load(); v.pause(); if(box) box.classList.add("held"); }
 }
-/* Live websites. On GitHub the hubs share an address with this page, so the browser runs
-   them on the same engine as the animations here. Each one is only opened when needed
-   and is closed again as soon as you move on, so it can never slow the animations down. */
-function loadFrames(layer){ layer.querySelectorAll("iframe[data-src]").forEach(f=>{ if(!f.getAttribute("src")) f.src = f.dataset.src; }); }
-function unloadFrames(layer){
-  layer.querySelectorAll("iframe[data-src]").forEach(f=>{
-    if(!f.getAttribute("src")) return;
-    const fresh = f.cloneNode(false); fresh.removeAttribute("src"); f.replaceWith(fresh);
-    /* reset the frame's toggle and address bar to its first page */
-    const br = fresh.closest(".browser"); if(!br) return;
-    br.querySelectorAll("[data-page]").forEach((b,k)=>b.setAttribute("aria-pressed", k===0));
-    const first = br.querySelector("[data-page]"), sw = br.querySelector("[data-swap]");
-    if(first && sw){ sw.dataset.live = first.dataset.page; sw.dataset.swap = first.dataset.shot; }
-    const u = br.querySelector(".url"); if(u) u.value = fresh.dataset.src.replace("https://","");
-  });
-}
+function loadFrames(layer){ layer.querySelectorAll("iframe[data-src]").forEach(f=>{ if(!f.src) f.src = f.dataset.src; }); }
 function loadInFrame(browser, url, shot){
   const sw = browser.querySelector("[data-swap]");
   sw.dataset.live = url; if(shot) sw.dataset.swap = shot;
@@ -1108,7 +1101,7 @@ function activate(i){
   const isWide = !!layerId && document.getElementById(layerId).parentElement===wideEl;
   document.body.classList.toggle("is-wide", isWide);
   stageEl.classList.toggle("covered", !!layerId && !isWide);
-  stageEl.classList.toggle("clear", layerId==="L-mascots" || layerId==="L-shields");
+  stageEl.classList.toggle("clear", layerId==="L-mascots" || layerId==="L-shields" || layerId==="L-intro");
   layers.forEach(L=>{
     const on = L.id===layerId;
     L.classList.toggle("on", on);
@@ -1117,15 +1110,10 @@ function activate(i){
       else if(v.pause) v.pause();
     });
   });
-  const myStep = i;
-  /* close live sites on the layers just left, straight away */
-  layers.forEach(L=>{ if(L.id!==layerId && L.hasAttribute("data-live")) unloadFrames(L); });
-  /* open this step's live site after the slide-in has finished */
-  if(layerId){ const L = document.getElementById(layerId); setTimeout(()=>{ if(cur===myStep) loadFrames(L); }, L.hasAttribute("data-live") ? 650 : 0); }
+  if(layerId) loadFrames(document.getElementById(layerId));
   /* get the next live site ready in the background */
   const nxt = steps[i+1] && steps[i+1].dataset.vis.split(":");
-  /* get the next live site ready, but only once this step has settled */
-  if(nxt && nxt[0]==="layer"){ const L = document.getElementById("L-"+nxt[1]); if(L && L.hasAttribute("data-live")) setTimeout(()=>{ if(cur===myStep) loadFrames(L); }, 1600); }
+  if(nxt && nxt[0]==="layer"){ const L = document.getElementById("L-"+nxt[1]); if(L) loadFrames(L); }
   const row = document.getElementById("hotwRow"); if(row) row.classList.toggle("all", name==="hotw-all");
   const ch = chapterOf(i);
   chapterBtns.forEach(b=>b.setAttribute("aria-current", b.dataset.jump===ch));
@@ -1226,17 +1214,6 @@ if(location.search.includes("keys")){
   keyDebug.style.cssText="position:fixed;left:12px;bottom:12px;z-index:99;background:#1D2233;color:#fff;font:14px system-ui;padding:8px 12px;border-radius:8px";
   keyDebug.textContent="Press a button on your clicker"; document.body.appendChild(keyDebug);
 }
-
-/* decode every picture in advance, a few at a time while the page is idle */
-addEventListener("load", ()=>{
-  const imgs = [...document.querySelectorAll("img")];
-  const extra = ["ai-literacy.jpg","maths-hub.jpg","science-hub.jpg","house-points-live.jpg","house-points-competition.jpg"]
-    .map(f=>{ const im = new Image(); im.src = "assets/"+f; return im; });
-  const all = imgs.concat(extra);
-  let k = 0;
-  const next = ()=>{ if(k>=all.length) return; const im = all[k++]; (im.decode ? im.decode() : Promise.resolve()).catch(()=>{}).finally(()=>setTimeout(next, 30)); };
-  next();
-});
 
 /* start */
 resize();
